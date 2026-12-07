@@ -5,7 +5,7 @@
   "type": "module",
   "description": "桌面足球积分联赛 · 多人版（Supabase + Vercel Functions）",
   "engines": {
-    "node": "20.x"
+    "node": "26.x"
   },
   "scripts": {
     "dev": "vercel dev",
