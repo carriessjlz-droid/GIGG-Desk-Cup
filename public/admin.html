@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex,nofollow" />
+<title>管理后台 · DESK CUP</title>
+<link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body data-mode="admin">
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+      <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2.4"/>
+      <path d="M24 9l7 5-2.7 8.3h-8.6L17 14z" fill="currentColor"/>
+      <path d="M8.4 27.6l6.9-5 6.6 4.8-2.6 8.1-8.2.6z" fill="currentColor" opacity=".55"/>
+      <path d="M39.6 27.6l-6.9-5-6.6 4.8 2.6 8.1 8.2.6z" fill="currentColor" opacity=".55"/>
+      <path d="M24 39.5l-4.2-6.6 4.2-3.1 4.2 3.1z" fill="currentColor"/>
+    </svg>
+    <div class="brand-txt">
+      <div class="brand-title">DESK CUP</div>
+      <div class="brand-sub">桌面足球积分联赛 · 竞猜赔率看板</div>
+    </div>
+  </div>
+
+  <nav class="nav" id="nav"></nav>
+
+  <div class="top-right">
+    <div class="live-badge"><i></i><span id="live-label">载入中…</span></div>
+    <div class="sync-dot" id="sync-dot"><i></i><span>连接中</span></div>
+    <div class="clock" id="clock">--:--</div>
+    <button class="icon-btn" id="btn-sound" title="声音开关">🔔</button>
+    <button class="icon-btn wide" id="btn-proj" title="投屏模式 (F)">投屏</button>
+    <div class="user-chip" id="user-chip"></div>
+    <button class="icon-btn wide logout-btn" data-act="logout" title="退出登录">退出</button>
+  </div>
+</header>
+
+<main id="view"></main>
+
+<div id="gate" class="gate" hidden></div>
+<div id="modal-root"></div>
+<div id="toast-root" class="toast-root"></div>
+<div id="flash" class="flash"></div>
+
+<script src="assets/js/data.js"></script>
+<script src="assets/js/engine.js"></script>
+<script src="assets/js/xlsx.js"></script>
+<script src="assets/js/cloud.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

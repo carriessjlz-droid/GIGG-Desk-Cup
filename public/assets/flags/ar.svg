@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40" width="60" height="40"><rect x="0" y="0.0" width="60" height="13.533333333333333" fill="#74ACDF" /><rect x="0" y="13.333333333333334" width="60" height="13.533333333333333" fill="#FFFFFF" /><rect x="0" y="26.666666666666668" width="60" height="13.533333333333333" fill="#74ACDF" />
+<g transform="translate(30,20)">
+<circle r="3.2" fill="#F6B40E"/><circle r="3.2" fill="none" stroke="#B07C0A" stroke-width=".5"/>
+<g stroke="#F6B40E" stroke-width=".8"><line x1="0" y1="0" x2="3.40" y2="0.00"/><line x1="0" y1="0" x2="2.94" y2="1.70"/><line x1="0" y1="0" x2="1.70" y2="2.94"/><line x1="0" y1="0" x2="0.00" y2="3.40"/><line x1="0" y1="0" x2="-1.70" y2="2.94"/><line x1="0" y1="0" x2="-2.94" y2="1.70"/><line x1="0" y1="0" x2="-3.40" y2="0.00"/><line x1="0" y1="0" x2="-2.94" y2="-1.70"/><line x1="0" y1="0" x2="-1.70" y2="-2.94"/><line x1="0" y1="0" x2="-0.00" y2="-3.40"/><line x1="0" y1="0" x2="1.70" y2="-2.94"/><line x1="0" y1="0" x2="2.94" y2="-1.70"/></g>
+</g></svg>
