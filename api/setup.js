@@ -35,29 +35,51 @@ export default guard(async (req, res) => {
   (users && users.users ? users.users : []).forEach(u => { byEmail[String(u.email || '').toLowerCase()] = u; });
 
   const report = [];
+  const queue = [];
+
   for (const p of pdata || []) {
     const username = String(p.username || '').trim().toLowerCase();
-    if (!username) { report.push({ player: p.name, ok: false, msg: '没有设 username' }); continue; }
+    if (!username) { report.push({ player: p.name, username: '', ok: false, msg: '没有设 username' }); continue; }
     if (p.auth_id) { report.push({ player: p.name, username, ok: true, msg: '已绑定' }); continue; }
-
-    const email = `${username}@${domain}`;
-    let uid = byEmail[email] ? byEmail[email].id : null;
-
-    if (!uid) {
-      const { data: created, error: cErr } = await db.auth.admin.createUser({
-        email,
-        password: pwd,
-        email_confirm: true,
-        user_metadata: { must_change: true, player_id: p.id, username }
-      });
-      if (cErr) { report.push({ player: p.name, username, ok: false, msg: cErr.message }); continue; }
-      uid = created.user.id;
-    }
-
-    const { error: linkErr } = await db.from('players').update({ auth_id: uid }).eq('id', p.id);
-    if (linkErr) { report.push({ player: p.name, username, ok: false, msg: linkErr.message }); continue; }
-    report.push({ player: p.name, username, ok: true, msg: '新建账号' });
+    queue.push({ p, username, email: `${username}@${domain}` });
   }
+
+  /* 建号是纯网络等待，串行做 22 个会超过 Vercel 单次请求 10 秒的上限（504）。
+     这里改成每批 8 个并发 + 7 秒时间预算：预算用完就停下，把剩下的留给下一次调用。
+     接口本身幂等，重复调用只会补没做完的部分。 */
+  const CHUNK = 8;
+  const BUDGET_MS = 7000;
+  const startedAt = Date.now();
+  let cursor = 0;
+
+  async function makeOne(item) {
+    const { p, username, email } = item;
+    try {
+      let uid = byEmail[email] ? byEmail[email].id : null;
+      if (!uid) {
+        const { data: created, error: cErr } = await db.auth.admin.createUser({
+          email,
+          password: pwd,
+          email_confirm: true,
+          user_metadata: { must_change: true, player_id: p.id, username }
+        });
+        if (cErr) throw new Error(cErr.message);
+        uid = created.user.id;
+      }
+      const { error: linkErr } = await db.from('players').update({ auth_id: uid }).eq('id', p.id);
+      if (linkErr) throw new Error(linkErr.message);
+      report.push({ player: p.name, username, ok: true, msg: '新建账号' });
+    } catch (e) {
+      report.push({ player: item.p.name, username: item.username, ok: false, msg: (e && e.message) || String(e) });
+    }
+  }
+
+  while (cursor < queue.length && Date.now() - startedAt < BUDGET_MS) {
+    const batch = queue.slice(cursor, cursor + CHUNK);
+    cursor += batch.length;
+    await Promise.all(batch.map(makeOne));
+  }
+  const remaining = queue.length - cursor;
 
   /* ---------- 可选：提升管理员 ---------- */
   let promoted = null;
@@ -72,9 +94,13 @@ export default guard(async (req, res) => {
   }
 
   const ok = report.filter(r => r.ok).length;
+  const failed = report.filter(r => !r.ok && r.msg !== '没有设 username').length;
   return send(req, res, 200, {
     ok: true,
-    msg: `账号初始化完成：${ok} / ${report.length} 成功${promoted ? `，${promoted} 已设为管理员` : ''}`,
+    msg: `账号初始化：${ok} / ${report.length} 成功${promoted ? `，${promoted} 已设为管理员` : ''}`
+      + (remaining ? `；还剩 ${remaining} 个没处理，再点一次这段代码继续` : '')
+      + (failed ? `；${failed} 个失败，见 report` : ''),
+    remaining,
     domain,
     emailRule: `登录名 + @${domain}`,
     initialPassword: '(环境变量 DEFAULT_PASSWORD，默认 kickoff2026)',
