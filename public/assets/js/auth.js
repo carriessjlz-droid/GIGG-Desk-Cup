@@ -70,7 +70,7 @@ const Auth = (function () {
       btn.textContent = '登录中…';
       err('');
       try {
-        await Cloud.signIn(u, pass);
+        await Cloud.signIn(u, pass.value);
         await Store.load();
         hide();
         if (resolveLogin) { const r = resolveLogin; resolveLogin = null; r(true); }
