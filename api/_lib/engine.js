@@ -286,11 +286,17 @@ export function settleMatch(s, m) {
   };
 }
 
-/** 积分账本：初始 + 派彩 − 投注 ± 手动调整（冠军盘被淘汰即判负） */
+/** 赛事奖励积分：赢一场按赛段加分（不是筹码，直接进积分）
+ *  首轮 +50 → 抢位 +100 → 八强 / 半决赛 / 决赛各 +200
+ *  完全由赛果推导，不落库：改赛果会自动重算，也不会重复加 */
+export const STAGE_BONUS = { R1: 50, PLAY: 100, QF: 200, SF: 200, F: 200 };
+export const stageBonus = stage => STAGE_BONUS[stage] || 0;
+
+/** 积分账本：初始 + 派彩 − 投注 ± 手动调整 + 赛事奖励（冠军盘被淘汰即判负） */
 export function ledger(s) {
   const out = {};
   s.teams.forEach(t => {
-    out[t.id] = { initial: s.settings.initialChips, staked: 0, payout: 0, adjusted: 0, bets: 0, hits: 0, balance: 0 };
+    out[t.id] = { initial: s.settings.initialChips, staked: 0, payout: 0, adjusted: 0, bonus: 0, bets: 0, hits: 0, balance: 0 };
   });
   s.matches.forEach(m => {
     (m.bets || []).forEach(b => {
@@ -306,6 +312,11 @@ export function ledger(s) {
         o.payout += r.payout;
         if (r.win) o.hits++;
       });
+      if (m.result.a !== m.result.b) {
+        const win = m.result.a > m.result.b ? m.a : m.b;
+        const o = out[win];
+        if (o) o.bonus += stageBonus(m.stage);
+      }
     }
   });
   (s.adjustments || []).forEach(a => {
@@ -324,7 +335,7 @@ export function ledger(s) {
   });
   Object.keys(out).forEach(k => {
     const o = out[k];
-    o.balance = o.initial - o.staked + o.payout + o.adjusted;
+    o.balance = o.initial - o.staked + o.payout + o.adjusted + o.bonus;
   });
   return out;
 }
