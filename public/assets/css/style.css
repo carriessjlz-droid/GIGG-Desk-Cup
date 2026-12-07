@@ -15,6 +15,9 @@
   --gold-dim:rgba(246,201,86,.14);
   --a:#ff7e5f;
   --b:#57c8ff;
+  /* 盘口方块里用的字色：同色系但更亮一档，深底上更抓眼 */
+  --a-ink:#ff8b6c;
+  --b-ink:#69cfff;
   --live:#37e39b;
   --danger:#ff6060;
   --danger-dim:rgba(255,96,96,.12);
@@ -71,13 +74,20 @@ img{display:block;max-width:100%;}
   content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;
   background:linear-gradient(90deg,transparent,rgba(246,201,86,.45),transparent);
 }
-.brand{display:flex;align-items:center;gap:12px;min-width:0;}
-.brand .mark{width:36px;height:36px;color:var(--gold);flex:none;filter:drop-shadow(0 0 12px rgba(246,201,86,.35));}
-.brand-title{
-  font-family:var(--font-display);font-size:17px;font-weight:700;letter-spacing:.16em;
-  line-height:1.1;white-space:nowrap;
+.brand{display:flex;align-items:center;gap:11px;min-width:0;}
+.brand .mark-logo{
+  width:36px;height:36px;flex:none;border-radius:50%;object-fit:cover;
+  box-shadow:0 0 0 1px rgba(246,201,86,.4), 0 0 20px -6px rgba(246,201,86,.6);
 }
-.brand-sub{font-size:11px;color:var(--ink-3);letter-spacing:.06em;white-space:nowrap;}
+.brand-txt{min-width:0;}
+.brand-title{
+  font-family:var(--font-display);font-size:15px;font-weight:700;letter-spacing:.02em;
+  line-height:1.18;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.brand-sub{
+  font-size:10.5px;color:var(--ink-3);letter-spacing:.04em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
 
 .nav{display:flex;gap:2px;padding:4px;border-radius:13px;background:rgba(255,255,255,.035);border:1px solid var(--line);}
 .nav button{
@@ -296,64 +306,112 @@ img{display:block;max-width:100%;}
 .mkt-cell{display:flex;flex-direction:column;gap:6px;min-width:0;}
 
 .mkt{
-  position:relative;display:flex;flex-direction:column;justify-content:flex-start;gap:3px;
-  flex:0 0 auto;min-width:0;min-height:96px;
-  padding:10px 12px 9px;border-radius:12px;text-align:left;
+  position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;
+  flex:0 0 auto;min-width:0;min-height:104px;
+  padding:11px 10px 10px;border-radius:12px;text-align:center;
   border:1px solid var(--line);background:rgba(255,255,255,.028);
   transition:.16s;overflow:hidden;
 }
 .mkt:hover{background:rgba(255,255,255,.055);border-color:var(--line-2);transform:translateY(-1px);}
+/* 选中态的默认值（总盘数这类不带方色的盘口），带方色的见下方 .is-a / .is-b */
 .mkt.sel{
-  border-color:rgba(246,201,86,.65);
-  background:linear-gradient(180deg,rgba(246,201,86,.14),rgba(246,201,86,.04));
-  box-shadow:0 0 0 1px rgba(246,201,86,.35),0 16px 34px -20px rgba(246,201,86,.6);
+  border-color:rgba(255,255,255,.72);
+  background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05));
+  box-shadow:0 0 0 1.5px rgba(255,255,255,.35),0 18px 36px -20px rgba(255,255,255,.5);
 }
 
-/* 第一行：对阵上下文（人名 + 国旗），名字过长时两侧各自省略 */
+/* 第一行：对阵上下文（人名 + 国旗），整体居中 */
 .mkt-l1{
-  display:flex;align-items:center;gap:2.5px;min-width:0;
-  font-size:11px;color:var(--ink-2);line-height:1.35;letter-spacing:0;
+  display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;width:100%;
+  font-size:12px;color:var(--ink-2);line-height:1.35;letter-spacing:0;
   white-space:nowrap;overflow:hidden;
 }
 .mk-t{
   white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;
 }
-.mk-vs{flex:none;font-size:9px;opacity:.65;letter-spacing:.02em;}
+.mk-vs{flex:none;font-size:9px;opacity:.55;letter-spacing:.02em;padding:0 1px;}
 .mk-t .flag{
   width:13px;height:9px;border-radius:2px;display:inline-block;vertical-align:-1px;
   margin:0 1.5px;box-shadow:0 0 0 1px rgba(255,255,255,.14);
 }
-.mkt.sel .mkt-l1{color:rgba(246,201,86,.8);}
+.mkt.sel .mkt-l1{color:rgba(255,255,255,.88);}
 
-/* 比分紧贴在「对阵」下方 */
+/* 第二行：具体买点，居中且放大 */
 .mkt-l2{
-  font-family:var(--font-display);font-size:19px;font-weight:700;line-height:1.12;
-  letter-spacing:.02em;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  margin-top:-1px;
+  font-family:var(--font-display);font-size:27px;font-weight:800;line-height:1.04;
+  letter-spacing:.01em;color:var(--ink);width:100%;text-align:center;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-variant-numeric:tabular-nums;
 }
 .mkt-l2:empty{display:none;}
 .mkt.sel .mkt-l2{color:#fff;}
 
-/* 底部一行：赔率固定在左下角，命中率贴右下 */
+/* ---------- 按方上色：A 方红、B 方蓝，和赛事看板左右两块同一色系 ---------- */
+.mkt.is-a{
+  border-color:rgba(255,126,95,.46);
+  background:linear-gradient(180deg,rgba(255,126,95,.17),rgba(255,126,95,.035));
+}
+.mkt.is-b{
+  border-color:rgba(87,200,255,.46);
+  background:linear-gradient(180deg,rgba(87,200,255,.17),rgba(87,200,255,.035));
+}
+.mkt.is-a:hover{
+  border-color:rgba(255,126,95,.85);
+  background:linear-gradient(180deg,rgba(255,126,95,.26),rgba(255,126,95,.08));
+}
+.mkt.is-b:hover{
+  border-color:rgba(87,200,255,.85);
+  background:linear-gradient(180deg,rgba(87,200,255,.26),rgba(87,200,255,.08));
+}
+.mkt.is-a .mkt-l1,.mkt.is-a .mkt-l2{color:var(--a-ink);}
+.mkt.is-b .mkt-l1,.mkt.is-b .mkt-l2{color:var(--b-ink);}
+.mkt.is-a .mkt-l1,.mkt.is-b .mkt-l1{font-weight:600;}
+.mkt.is-a .mkt-l2{text-shadow:0 0 22px rgba(255,126,95,.42);}
+.mkt.is-b .mkt-l2{text-shadow:0 0 22px rgba(87,200,255,.42);}
+/* 没有比分行的那种格子（独赢盘），第一行就是主角，放大 */
+.mkt.is-plain .mkt-l1{font-size:16px;font-weight:700;opacity:1;font-family:var(--font-display);letter-spacing:.01em;}
+
+/* 选中态：不用金色，直接换成这一方的红 / 蓝并加深加粗，
+   一眼就能看出「现在选的是谁的盘」；总盘数没有方色，用中性白 */
+.mkt.sel.is-a{
+  border-color:rgba(255,126,95,.95);
+  background:linear-gradient(180deg,rgba(255,126,95,.30),rgba(255,126,95,.09));
+  box-shadow:0 0 0 1.5px rgba(255,126,95,.55),0 18px 36px -18px rgba(255,126,95,.8);
+}
+.mkt.sel.is-b{
+  border-color:rgba(87,200,255,.95);
+  background:linear-gradient(180deg,rgba(87,200,255,.30),rgba(87,200,255,.09));
+  box-shadow:0 0 0 1.5px rgba(87,200,255,.55),0 18px 36px -18px rgba(87,200,255,.8);
+}
+.mkt.sel.is-a .mkt-l1,.mkt.sel.is-a .mkt-l2{color:#ffb096;font-weight:700;}
+.mkt.sel.is-b .mkt-l1,.mkt.sel.is-b .mkt-l2{color:#9adfff;font-weight:700;}
+.mkt.sel.is-a .mkt-l2{text-shadow:0 0 26px rgba(255,126,95,.75);}
+.mkt.sel.is-b .mkt-l2{text-shadow:0 0 26px rgba(87,200,255,.75);}
+.mkt.sel.is-plain .mkt-l1{font-weight:800;}
+.mkt.dead .mkt-l1,.mkt.dead .mkt-l2{opacity:.55;text-shadow:none;}
+
+/* 底部一行：赔率居中，命中率跟在旁边 */
+/* 底部：赔率一行，命中率一行，都居中 —— 窄格子也不会挤到边框外 */
 .mkt-foot{
-  display:flex;align-items:baseline;justify-content:space-between;gap:8px;
-  min-width:0;margin-top:auto;width:100%;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;min-width:0;margin-top:2px;width:100%;
 }
 
 /* 赔率：1:2 整体放大 + 金色加粗 */
-.mkt-val{display:flex;align-items:baseline;gap:2px;font-family:var(--font-display);line-height:1;min-width:0;}
+.mkt-val{display:flex;align-items:baseline;gap:2px;font-family:var(--font-display);line-height:1;
+  min-width:0;flex:none;white-space:nowrap;}
 .mv-k{
-  font-family:var(--font-cn);font-size:11px;font-weight:700;color:var(--gold);
-  letter-spacing:0;margin-right:2px;opacity:.9;
+  font-family:var(--font-cn);font-size:10px;font-weight:700;color:var(--gold);
+  letter-spacing:0;margin-right:1px;opacity:.9;flex:none;white-space:nowrap;
 }
-.mkt-val em{font-style:normal;font-size:23px;font-weight:700;color:var(--gold);opacity:.86;}
-.mkt-val i{font-style:normal;font-size:23px;font-weight:700;color:var(--gold);opacity:.86;padding:0 1px;}
+.mkt-val em{font-style:normal;font-size:18px;font-weight:700;color:var(--gold);opacity:.86;}
+.mkt-val i{font-style:normal;font-size:18px;font-weight:700;color:var(--gold);opacity:.86;padding:0 1px;}
 .mkt-val b{
-  font-size:34px;font-weight:800;color:var(--gold);letter-spacing:.005em;
+  font-size:30px;font-weight:800;color:var(--gold);letter-spacing:.005em;
   text-shadow:0 0 20px rgba(246,201,86,.32);
 }
 .mkt.dead .mkt-val em,.mkt.dead .mkt-val i,.mkt.dead .mkt-val b{color:var(--ink-3);text-shadow:none;opacity:.7;}
-.mkt-prob{font-size:10px;color:var(--ink-3);font-variant-numeric:tabular-nums;line-height:1;}
+.mkt-prob{font-size:9.5px;color:var(--ink-3);font-variant-numeric:tabular-nums;line-height:1;flex:none;}
 .mkt-placeholder{padding:36px 20px;text-align:center;color:var(--ink-3);font-size:13px;}
 
 /* 参赛者自家的输盘：不可下注 */
@@ -365,7 +423,8 @@ img{display:block;max-width:100%;}
   background:var(--danger-dim);border:1px solid rgba(255,96,96,.28);
 }
 .mkt.banned .mkt-val b,.mkt.banned .mkt-val em,.mkt.banned .mkt-val i{color:var(--ink-3);text-shadow:none;}
-.mkt.banned .mkt-l1{padding-right:54px;}
+/* 右上角有个「自家不可买」角标，左右各留一份余量，文字才不会偏 */
+.mkt.banned .mkt-l1{padding:0 48px;}
 
 /* 挂在盘口下的注单 */
 .mkt-bets{
@@ -979,7 +1038,8 @@ body.proj .mkt{min-height:104px;padding:11px 13px 10px;}
 body.proj .mkt-l1{font-size:12px;}
 body.proj .mk-vs{font-size:10px;}
 body.proj .mk-t .flag{width:15px;height:10.5px;}
-body.proj .mkt-l2{font-size:23px;}
+body.proj .mkt-l2{font-size:32px;}
+body.proj .mkt.is-plain .mkt-l1{font-size:20px;}
 body.proj .mb-name{font-size:11.5px;}
 body.proj .mb-amt{font-size:12.5px;}
 body.proj .rp-item{font-size:13.5px;padding:10px 8px;}
@@ -1004,6 +1064,8 @@ body.proj .scoreboard .btn.sm{height:34px;font-size:12.5px;}
 }
 @media (max-width:1280px){
   .board{grid-template-columns:minmax(0,1fr) 218px 196px;}
+  /* 站名比原来长，窄一点的屏幕先让出这块，别把标题截了 */
+  .live-badge{display:none;}
   .fx-row{grid-template-columns:46px 40px minmax(100px,1fr) 30px minmax(100px,1fr) 40px 76px 110px;gap:8px;padding:8px 14px;}
   .rank-head,.rank-row{grid-template-columns:30px minmax(140px,1.4fr) 54px 70px 50px 54px 62px;}
   .bb-form{grid-template-columns:minmax(130px,1.1fr) minmax(110px,1fr) 96px minmax(120px,.8fr) auto;}
@@ -1050,9 +1112,12 @@ body.is-gated{overflow:hidden;}
   box-shadow:var(--shadow);backdrop-filter:blur(6px);
 }
 .gate-mark{display:flex;align-items:center;gap:12px;margin-bottom:22px;}
-.gate-mark svg{width:38px;height:38px;color:var(--gold);flex:none;}
-.gate-mark b{display:block;font-family:var(--font-display);font-size:17px;letter-spacing:.1em;}
-.gate-mark small{display:block;font-size:11.5px;color:var(--ink-3);margin-top:1px;}
+.gate-mark .mark-logo{
+  width:40px;height:40px;flex:none;border-radius:50%;object-fit:cover;
+  box-shadow:0 0 0 1px rgba(246,201,86,.4), 0 0 20px -6px rgba(246,201,86,.6);
+}
+.gate-mark b{display:block;font-family:var(--font-display);font-size:14.5px;letter-spacing:.01em;line-height:1.28;}
+.gate-mark small{display:block;font-size:11px;color:var(--ink-3);margin-top:2px;}
 .gate-card h2{margin:0 0 6px;font-family:var(--font-display);font-size:19px;letter-spacing:.04em;}
 .gate-lead{margin:0 0 18px;font-size:12.5px;color:var(--ink-2);line-height:1.65;}
 .gate-field{display:block;margin-bottom:13px;}
@@ -1157,3 +1222,149 @@ body[data-mode="board"] .markets-card{margin-top:12px;}
 
 /* 投屏：整体内容顶对齐，右侧面板不再被拉满高度 */
 body[data-mode="board"] .board{align-items:start;}
+
+/* ============================================================
+   手机端适配（≤600px）
+   ------------------------------------------------------------
+   目标：横着拿也能读，竖着拿一眼看到「谁打谁 / 几比几 / 赔多少」。
+   桌面和投屏的版式完全不受影响，这些规则只在窄屏生效。
+   ============================================================ */
+@media (max-width:600px){
+  html,body{-webkit-text-size-adjust:100%;}
+  body{font-size:13px;}
+  #view{padding:12px 12px 52px;}
+
+  /* ---------- 顶栏：品牌一行 + 导航一行 ---------- */
+  .topbar{padding:9px 12px 0;gap:8px 10px;}
+  .brand{flex:1 1 auto;min-width:0;gap:9px;}
+  .brand .mark-logo{width:30px;height:30px;}
+  .brand-title{font-size:12.5px;letter-spacing:0;}
+  .brand-sub{font-size:9.5px;letter-spacing:.02em;}
+  .top-right{gap:6px;}
+  .live-badge,.clock,.sync-dot,.user-chip{display:none !important;}
+  #btn-proj{display:none;}
+  .icon-btn{width:32px;height:32px;border-radius:9px;font-size:13px;}
+  .icon-btn.wide{padding:0 11px;font-size:11.5px;}
+  .nav{
+    order:3;width:100%;margin:0 -12px;padding:6px 12px;border-radius:0;
+    border-left:0;border-right:0;overflow-x:auto;scrollbar-width:none;
+  }
+  .nav::-webkit-scrollbar{display:none;}
+  .nav button{padding:7px 13px;font-size:12.5px;}
+
+  /* ---------- 比赛卡：计时器一行，两支队伍左右并排 ---------- */
+  .match-top{padding:7px 11px;gap:7px;flex-wrap:wrap;}
+  .match-left{gap:6px;}
+  .stage-desc{display:none;}
+  .match-right{gap:8px;}
+  .scoreboard{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px 10px 9px;}
+  .scoreboard .center{grid-column:1 / -1;order:-1;padding:2px 0 2px;}
+  .tab{padding:8px 6px;gap:3px;}
+  .tab-flag .flag{width:52px;height:34px;}
+  .tab-name{font-size:22px;}
+  .tab-country{font-size:10.5px;gap:4px;}
+  .tab-country em{font-size:9px;}
+  .tab-meta{font-size:9.5px;gap:4px;}
+  .tab-ribbon{top:6px;right:6px;font-size:8.5px;padding:1px 5px;}
+  .tab-out{top:7px;left:7px;font-size:9px;}
+  .timer{font-size:42px;}
+  .timer-label{font-size:9px;letter-spacing:.18em;}
+  .progress{max-width:132px;}
+  .ctl-row{gap:4px;margin-top:4px;}
+  .tab-add,.tab.tab-empty{min-height:88px;}
+
+  /* ---------- 盘口：一行两个，比分依然够大 ---------- */
+  .mkt-grid,
+  .mkt-grid[data-cols="5"],
+  .mkt-grid[data-cols="2"]{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:11px 10px 13px;}
+  .mkt-cell{gap:5px;}
+  .mkt{min-height:98px;padding:10px 8px 9px;gap:4px;}
+  .mkt-l1{font-size:11.5px;gap:2px;}
+  .mkt-l1 .mk-t .flag{display:none;}   /* 窄格子里让名字占满，旗子上面的比分牌已经有了 */
+  .mkt.is-plain .mkt-l1{font-size:15px;}
+  .mkt-l2{font-size:25px;}
+  .mkt-foot{gap:6px;}
+  .mkt-val b{font-size:27px;}
+  .mkt-val em,.mkt-val i{font-size:16px;}
+  .mv-k{font-size:9.5px;}
+  .mkt-prob{font-size:9px;}
+  .mkt-ban{top:6px;right:6px;font-size:9px;}
+  .mkt.banned .mkt-l1{padding:0 38px;}
+  .mkt-bets{padding:4px 7px;}
+
+  /* ---------- 下注台 / 冠军盘 ---------- */
+  .bb-form,.champ-form{padding-left:12px;padding-right:12px;}
+  .bb-head,.sec-h{padding-left:12px;padding-right:12px;}
+  .sec-h{flex-wrap:wrap;gap:6px;}
+  .sec-h .sec-r{margin-left:auto;order:2;}
+  .sec-h .hint{order:5;flex:1 1 100%;font-size:10.5px;}
+  .champ-body{padding:9px 12px 11px;}
+  .cl-row{grid-template-columns:minmax(60px,.9fr) minmax(0,1.2fr) 42px 50px 14px;gap:6px;padding:4px 6px;}
+  .cl-tag{display:none;}
+
+  /* ---------- 战力榜 / 积分榜 ---------- */
+  .rs-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:11px 10px 13px;}
+  .rs-team{grid-template-columns:13px 22px minmax(0,1fr) auto;gap:6px;padding:8px 9px;}
+  .rs-team .flag{width:22px;height:15px;}
+  .rt-name{font-size:12px;}
+  .rt-name small{font-size:9.5px;}
+  .rt-rate{font-size:13px;}
+  .rp-foot,.lp-foot{padding:9px 12px;flex-wrap:wrap;gap:8px;}
+
+  /* ---------- 赛程行：两栏卡片 ---------- */
+  .fx-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px 8px;padding:11px 12px;}
+  .fx-row .fx-id{justify-self:start;}
+  .fx-row .fmt{justify-self:end;}
+  .fx-vs{display:none;}
+  .fx-team{height:32px;font-size:12.5px;}
+  .fx-res{text-align:left;font-size:15px;}
+  .fx-status{text-align:right;}
+  .fx-acts{grid-column:1 / -1;justify-content:flex-start;}
+
+  /* ---------- 战力总表：只留 # / 球队 / 战力 / 战绩 ---------- */
+  .rank-head,.rank-row{grid-template-columns:24px minmax(0,1fr) 56px 52px;gap:7px;padding:0 12px;}
+  .rank-head > :nth-child(4),.rank-row > :nth-child(4),
+  .rank-head > :nth-child(6),.rank-row > :nth-child(6),
+  .rank-head > :nth-child(7),.rank-row > :nth-child(7){display:none;}
+  .rank-row{height:42px;font-size:12.5px;}
+  .rk-team small{display:none;}
+
+  /* ---------- 页面通用 ---------- */
+  .page-head{flex-wrap:wrap;gap:10px;padding:4px 2px 0;}
+  .page-head h1{font-size:20px;}
+  .page-head p{font-size:11.5px;}
+  .page-acts{width:100%;margin-left:0;}
+  .stat-grid{gap:8px;}
+  .stat{padding:12px 13px;}
+  .stat b{font-size:21px;}
+  .adj-row{grid-template-columns:minmax(0,1fr) 54px minmax(0,1fr) 16px;padding:9px 12px;}
+  .adj-time{display:none;}
+  /* 积分表：手机上先保住「积分 / 战绩 / 派彩 / 赛事」这四列 */
+  .pt-tbl td,.pt-tbl th{padding-left:10px;padding-right:10px;}
+  .pt-tbl th:first-child,.pt-tbl td:first-child{width:34px;padding-left:12px;}
+  .pt-tbl th:last-child,.pt-tbl td:last-child{width:62px;padding-right:12px;}
+  .pt-tbl th:nth-child(5),.pt-tbl td:nth-child(5),
+  .pt-tbl th:nth-child(6),.pt-tbl td:nth-child(6){display:none;}
+  .pt-team small{display:none;}
+  .two-col,.two-col.wide-left{gap:12px;}
+
+  /* ---------- 弹层：贴近全屏 ---------- */
+  .modal-backdrop{padding:10px;}
+  .modal{max-height:92vh;border-radius:16px;}
+  .modal-head{padding:13px 15px;}
+  .modal-foot{padding:12px 15px;}
+  .pick-list{max-height:56vh;}
+  .rm-wrap,.bulk,.quick-settle,.adj-modal{padding:16px 14px;}
+  .rm-groups{grid-template-columns:1fr;}
+  .rm-opts{grid-template-columns:repeat(2,1fr);}
+  .qs-score b{font-size:24px;}
+  .toast-root{bottom:18px;width:100%;padding:0 14px;}
+  .toast{width:100%;text-align:center;}
+
+  /* ---------- 表单：16px 起，iOS 才不会一聚焦就放大 ---------- */
+  .gate{padding:14px;}
+  .gate-card{padding:22px 18px 18px;}
+  .gate-field input,.inp,#pick-input,.bulk-area{font-size:16px;}
+  .btn{height:42px;}
+  .btn.sm{height:36px;}
+}

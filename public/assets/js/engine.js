@@ -17,6 +17,11 @@ const Engine = (function () {
   const SCALE = 400;
   const MAX_ODDS = 99;
 
+  /* 赛事奖励积分：赢一场按赛段加分（完全由赛果推导，改赛果自动重算，不会重复加）
+     首轮 +50 → 抢位 +100 → 八强 / 半决赛 / 决赛各 +200 */
+  const STAGE_BONUS = { R1: 50, PLAY: 100, QF: 200, SF: 200, F: 200 };
+  const stageBonus = stage => STAGE_BONUS[stage] || 0;
+
   /* ---------- 基础数学 ---------- */
   const comb = (n, k) => {
     if (k < 0 || k > n) return 0;
@@ -196,7 +201,7 @@ const Engine = (function () {
   }
 
   return {
-    BASE_RATING, SCALE,
+    BASE_RATING, SCALE, STAGE_BONUS, stageBonus,
     comb, pGame, seriesWin, scoreProb, outcomes, marketHits, winningMarkets,
     marketProb, toOdds, board, payoutRatio,
     ratingUpdate, undoRating, settle

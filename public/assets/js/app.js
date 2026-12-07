@@ -47,6 +47,11 @@ const App = (function () {
     const sub = s => String(s || '').replace(/\{A\}/g, A).replace(/\{B\}/g, B);
     const l2 = def ? sub(def.l2 || '') : '';
 
+    /* 这一格押的是哪一方：独赢盘看 side，比分盘看谁先到，总盘数不分边。
+       用来给方块上色 —— A 方红、B 方蓝，和赛事看板左右两块同一个色系 */
+    const side = !def ? '' : def.side ? def.side
+      : (def.kind === 'score' ? (def.a > def.b ? 'A' : 'B') : '');
+
     /* 名字与国旗绑在一起：对阵型 A 用「名字+旗」、B 用「旗+名字」，向中间的 vs 靠拢 */
     const face = (t, name, order) => {
       if (!t) return `<span class="mk-t">${esc(name)}</span>`;
@@ -70,7 +75,7 @@ const App = (function () {
     const canDel = IS_ADMIN && !locked;
 
     return `<div class="mkt-cell ${sel ? 'sel' : ''}" data-market="${row.id}">
-      <button class="mkt ${sel ? 'sel' : ''} ${dead ? 'dead' : ''} ${banned ? 'banned' : ''}" data-act="pick-market" data-market="${row.id}"
+      <button class="mkt ${sel ? 'sel' : ''} ${dead ? 'dead' : ''} ${banned ? 'banned' : ''} ${side ? 'is-' + side.toLowerCase() : ''} ${l2 ? '' : 'is-plain'}" data-act="pick-market" data-market="${row.id}"
         title="公平赔率 1:${row.fair.toFixed(2)} · 命中概率 ${pct(row.prob)}${banned ? ' · 参赛者不可买自己输' : ''}">
         <span class="mkt-l1">${l1}</span>
         <span class="mkt-l2">${esc(l2)}</span>
@@ -717,18 +722,19 @@ const App = (function () {
   function renderPoints() {
     const L = Store.ledger();
     const rows = Store.state.teams.map(t => {
-      const l = L[t.id] || { initial: 0, staked: 0, payout: 0, adjusted: 0, bets: 0, hits: 0, balance: 0 };
+      const l = L[t.id] || { initial: 0, staked: 0, payout: 0, adjusted: 0, bonus: 0, bets: 0, hits: 0, balance: 0 };
       return { t, st: Store.stats(t.id), ...l };
     }).sort((x, y) => y.balance - x.balance || y.t.rating - x.t.rating);
 
     const total = rows.reduce((s, r) => s + r.balance, 0);
     const adjTotal = rows.reduce((s, r) => s + r.adjusted, 0);
+    const bonusTotal = rows.reduce((s, r) => s + (r.bonus || 0), 0);
     const adjList = (Store.state.adjustments || []).slice().sort((a, b) => b.ts - a.ts);
     const balancing = rows.filter(r => r.adjusted !== 0).length;
 
     return `<div class="page">
       <div class="page-head">
-        <div><h1>积分榜</h1><p>初始 ${fmtInt(Store.state.settings.initialChips)} 分 · 下注扣分 / 派彩加分 · 可手动调整</p></div>
+        <div><h1>积分榜</h1><p>初始 ${fmtInt(Store.state.settings.initialChips)} 分 · 下注扣分 / 派彩加分 · 赢一场另有赛事奖励：首轮 +50、抢位 +100、八强起每场 +200</p></div>
         <div class="page-acts">
           ${IS_ADMIN ? '<button class="btn ghost" data-act="adjust-any">手动调整积分</button>' : ''}
           <button class="btn ghost" data-act="export-points">导出 CSV</button>
@@ -744,12 +750,12 @@ const App = (function () {
 
       <div class="two-col wide-left">
         <section class="card">
-          <div class="sec-h"><span class="t">排名</span><span class="hint">按下注结算实时更新</span><span class="sec-r">${rows.length} 人</span></div>
+          <div class="sec-h"><span class="t">排名</span><span class="hint">按下注结算实时更新 · 赛事奖励合计 +${fmtInt(bonusTotal)}</span><span class="sec-r">${rows.length} 人</span></div>
           <div class="table-wrap">
             <table class="tbl pt-tbl">
               <thead><tr>
                 <th>#</th><th>球队</th><th class="num">积分</th><th class="mid">战绩</th>
-                <th class="num">注单</th><th class="num">投注</th><th class="num">派彩</th><th class="num">手动</th><th class="mid">操作</th>
+                <th class="num">注单</th><th class="num">投注</th><th class="num">派彩</th><th class="num">赛事</th><th class="num">手动</th><th class="mid">操作</th>
               </tr></thead>
               <tbody>${rows.map((r, i) => `<tr class="${i < 3 ? 'top' + (i + 1) : ''}">
                 <td class="pt-rk">${i + 1}</td>
@@ -759,6 +765,7 @@ const App = (function () {
                 <td class="num muted">${r.bets || '—'}</td>
                 <td class="num muted">${r.staked ? fmtInt(r.staked) : '—'}</td>
                 <td class="num ${r.payout > r.staked ? 'pos' : ''}">${r.payout ? fmtInt(r.payout) : '—'}</td>
+                <td class="num ${r.bonus > 0 ? 'pos' : 'muted'}">${r.bonus ? '+' + fmtInt(r.bonus) : '—'}</td>
                 <td class="num ${r.adjusted > 0 ? 'pos' : r.adjusted < 0 ? 'neg' : 'muted'}">${r.adjusted ? (r.adjusted > 0 ? '+' : '') + fmtInt(r.adjusted) : '—'}</td>
                 <td class="mid">${IS_ADMIN ? `<button class="btn tiny ghost" data-act="adjust" data-team="${r.t.id}">调整</button>` : ''}</td>
               </tr>`).join('')}</tbody>

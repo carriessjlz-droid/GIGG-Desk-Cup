@@ -31,14 +31,8 @@ const Auth = (function () {
     show(`
       <div class="gate-card">
         <div class="gate-mark">
-          <svg viewBox="0 0 48 48" aria-hidden="true">
-            <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2.4"/>
-            <path d="M24 9l7 5-2.7 8.3h-8.6L17 14z" fill="currentColor"/>
-            <path d="M8.4 27.6l6.9-5 6.6 4.8-2.6 8.1-8.2.6z" fill="currentColor" opacity=".55"/>
-            <path d="M39.6 27.6l-6.9-5-6.6 4.8 2.6 8.1 8.2.6z" fill="currentColor" opacity=".55"/>
-            <path d="M24 39.5l-4.2-6.6 4.2-3.1 4.2 3.1z" fill="currentColor"/>
-          </svg>
-          <div><b>DESK CUP</b><small>桌面足球积分联赛</small></div>
+          <img class="mark-logo" src="assets/img/logo.jpg" alt="Go Insane Gockey Glub" width="40" height="40" decoding="async">
+          <div><b>WorldCup Christmas Reunion 2026</b><small>Go Insane Gockey Glub</small></div>
         </div>
         <form id="gate-form" autocomplete="on">
           <label class="gate-field">

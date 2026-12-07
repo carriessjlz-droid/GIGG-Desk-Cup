@@ -181,7 +181,7 @@ const Store = (function () {
   function ledger() {
     const out = {};
     state.teams.forEach(t => {
-      out[t.id] = { initial: state.settings.initialChips, staked: 0, payout: 0, adjusted: 0, bets: 0, hits: 0, balance: 0 };
+      out[t.id] = { initial: state.settings.initialChips, staked: 0, payout: 0, adjusted: 0, bonus: 0, bets: 0, hits: 0, balance: 0 };
     });
     state.matches.forEach(m => {
       (m.bets || []).forEach(b => {
@@ -197,6 +197,11 @@ const Store = (function () {
           o.payout += r.payout;
           if (r.win) o.hits++;
         });
+        if (m.result.a !== m.result.b) {
+          const win = m.result.a > m.result.b ? m.a : m.b;
+          const o = out[win];
+          if (o) o.bonus += Engine.stageBonus(m.stage);
+        }
       }
     });
     (state.adjustments || []).forEach(a => {
@@ -215,7 +220,7 @@ const Store = (function () {
     });
     Object.keys(out).forEach(k => {
       const o = out[k];
-      o.balance = o.initial - o.staked + o.payout + o.adjusted;
+      o.balance = o.initial - o.staked + o.payout + o.adjusted + o.bonus;
     });
     return out;
   }
@@ -327,6 +332,9 @@ const Store = (function () {
   }
 
   /* ---------- 轮询 ---------- */
+  /* 标签页在后台时不发请求：22 个人里通常有一半时间页面是挂着的，
+     这一条能直接砍掉 40% 以上的函数调用量（Vercel 免费额度只有 100 万/月）。
+     切回前台立刻补一次，所以不会出现「看到的是旧数据」 */
   async function poll() {
     try {
       const data = await Cloud.api('/api/state');
@@ -337,9 +345,27 @@ const Store = (function () {
     }
   }
 
+  let visBound = false;
+
+  function bindVisibility() {
+    if (visBound) return;
+    visBound = true;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden || !loaded) return;
+      poll();
+    });
+    /* 从 bfcache 恢复（手机后退/切应用）也要补一次 */
+    window.addEventListener('pageshow', e => { if (e.persisted && loaded) poll(); });
+  }
+
   function startPolling(ms) {
     stopPolling();
-    pollTimer = setInterval(poll, ms || 2500);
+    const every = ms || 2500;
+    bindVisibility();
+    pollTimer = setInterval(() => {
+      if (document.hidden) return;
+      poll();
+    }, every);
   }
   function stopPolling() {
     if (pollTimer) clearInterval(pollTimer);
