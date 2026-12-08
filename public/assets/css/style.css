@@ -219,6 +219,21 @@ img{display:block;max-width:100%;}
 .step-group button:hover:not(:disabled){color:var(--gold);background:rgba(246,201,86,.12);}
 .step-group button:disabled{opacity:.25;cursor:not-allowed;}
 
+/* 轮次进度条：一眼看全本轮还剩哪几场，点一下就能跳过去 */
+.ss-bar{display:flex;align-items:center;gap:12px;padding-top:10px;margin-top:10px;border-top:1px solid var(--line);}
+.ss-label{flex:none;font-size:10.5px;letter-spacing:.08em;color:var(--ink-3);font-family:var(--font-display);white-space:nowrap;}
+.ss-label b{color:var(--ink);font-weight:700;font-size:12px;}
+.ss-chips{display:flex;gap:5px;flex:1;min-width:0;overflow-x:auto;padding:1px 0 2px;scrollbar-width:none;}
+.ss-chips::-webkit-scrollbar{display:none;}
+.ss-chip{flex:none;min-width:27px;height:24px;padding:0 7px;border-radius:6px;border:1px solid var(--line);background:rgba(255,255,255,.03);font-family:var(--font-display);font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--ink-3);display:grid;place-items:center;transition:border-color .15s,color .15s,background .15s;}
+button.ss-chip:hover{border-color:rgba(246,201,86,.45);color:var(--gold);}
+.ss-chip.half{color:var(--ink-2);border-color:var(--line-2);}
+.ss-chip.done{color:var(--live);border-color:rgba(55,227,155,.28);background:rgba(55,227,155,.08);}
+.ss-chip.cur{color:#0b120e;background:var(--gold);border-color:var(--gold);box-shadow:0 8px 20px -12px rgba(246,201,86,.8);}
+.ss-chip.cur.done{color:#0b120e;background:var(--live);border-color:var(--live);}
+.ss-chip.ss-next{flex:none;margin-left:0;padding:0 9px;border-color:rgba(246,201,86,.35);color:var(--gold);background:rgba(246,201,86,.09);letter-spacing:.02em;}
+button.ss-chip.ss-next:hover{background:rgba(246,201,86,.18);border-color:rgba(246,201,86,.6);color:var(--gold);}
+
 .match-card{flex:1;display:flex;flex-direction:column;min-height:0;}
 .scoreboard{
   display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,270px) minmax(0,1fr);
@@ -646,6 +661,8 @@ img{display:block;max-width:100%;}
 .fx-row.active{background:linear-gradient(90deg,rgba(246,201,86,.09),transparent 60%);box-shadow:inset 3px 0 0 var(--gold);}
 .fx-id{font-family:var(--font-display);font-size:13px;font-weight:700;letter-spacing:.05em;color:var(--ink-2);text-align:left;}
 .fx-row.active .fx-id{color:var(--gold);}
+button.fx-id{text-decoration:underline dotted rgba(255,255,255,.24);text-underline-offset:3px;transition:color .15s;}
+button.fx-id:hover{color:var(--gold);text-decoration-color:var(--gold);}
 .fx-team{
   display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border-radius:8px;
   border:1px solid var(--line);background:rgba(255,255,255,.025);font-size:13px;text-align:left;transition:.14s;
@@ -679,7 +696,7 @@ img{display:block;max-width:100%;}
 .sh-team b{display:block;font-family:var(--font-display);font-size:24px;font-weight:700;}
 .sh-team small{font-size:12px;color:var(--ink-3);}
 .sh-team.w b{color:var(--gold);}
-.sh-score{font-family:var(--font-display);font-size:52px;font-weight:700;letter-spacing:.02em;display:flex;align-items:baseline;}
+.sh-score{font-family:var(--font-display);font-size:52px;font-weight:700;letter-spacing:.02em;display:flex;align-items:baseline;line-height:1;}
 .sh-score i{font-style:normal;color:var(--ink-3);font-size:.55em;padding:0 8px;}
 .sh-win{font-size:12.5px;color:var(--ink-3);}
 
@@ -769,9 +786,11 @@ img{display:block;max-width:100%;}
 .set-list{padding:4px 20px 12px;}
 .set-row{display:flex;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.04);}
 .set-row:last-child{border-bottom:0;}
+.set-info{min-width:0;}
 .set-info b{display:block;font-size:13px;font-weight:600;}
 .set-info small{font-size:11.5px;color:var(--ink-3);}
-.set-ctl{margin-left:auto;display:flex;align-items:center;gap:6px;}
+.set-ctl{margin-left:auto;display:flex;align-items:center;gap:6px;flex:none;}
+.set-ctl .btn{white-space:nowrap;}
 .set-ctl input[type=number]{
   width:88px;height:34px;text-align:center;border-radius:8px;border:1px solid var(--line-2);
   background:rgba(255,255,255,.04);font-family:var(--font-display);font-size:14px;color:var(--ink);
@@ -1346,6 +1365,25 @@ body[data-mode="board"] .board{align-items:start;}
   .pt-tbl th:nth-child(5),.pt-tbl td:nth-child(5),
   .pt-tbl th:nth-child(6),.pt-tbl td:nth-child(6){display:none;}
   .pt-team small{display:none;}
+
+  /* ---------- 结算中心 ---------- */
+  /* 场次按钮：原来靠 flex-wrap，一挤就顶出屏幕；改成固定列数的网格 */
+  .settle-tabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;}
+  .stab{min-width:0;width:100%;padding:0 4px;height:30px;font-size:12px;}
+  /* 比分牌：三列网格，两边队伍竖排（旗子在上、名字在下），中间留比分 */
+  .settle-hero{padding:15px 14px 14px;gap:11px;}
+  .sh-teams{
+    display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+    gap:4px;width:100%;align-items:center;
+  }
+  .sh-team,.sh-team.right{flex-direction:column;gap:5px;text-align:center;min-width:0;}
+  .sh-team .flag{order:1;width:44px;height:29px;border-radius:4px;}
+  .sh-team > div{order:2;min-width:0;width:100%;}
+  .sh-team b{font-size:16px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .sh-team small{font-size:10.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .sh-score{font-size:38px;line-height:1;}
+  .sh-score i{padding:0 5px;}
+  .sh-win{font-size:11.5px;line-height:1.55;text-align:center;}
   .two-col,.two-col.wide-left{gap:12px;}
 
   /* ---------- 弹层：贴近全屏 ---------- */
@@ -1367,4 +1405,13 @@ body[data-mode="board"] .board{align-items:start;}
   .gate-field input,.inp,#pick-input,.bulk-area{font-size:16px;}
   .btn{height:42px;}
   .btn.sm{height:36px;}
+}
+
+/* ---------- 盘口页：轮次进度条（窄屏收紧） ---------- */
+@media (max-width:600px){
+  .ss-bar{gap:8px;padding-top:8px;margin-top:8px;}
+  .ss-label{font-size:10px;}
+  .ss-label b{font-size:11px;}
+  .ss-chip{min-width:24px;height:22px;padding:0 5px;font-size:11px;}
+  .ss-chip.ss-next{padding:0 8px;}
 }

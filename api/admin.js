@@ -1,7 +1,35 @@
 import { send, fail, allow, requireAdmin, guard, body, nid } from './_lib/http.js';
 import { db } from './_lib/db.js';
 import { getSnapshot, invalidate, clientState, meOf } from './_lib/snapshot.js';
-import { matchOf, teamOf, teamName, needOf, ratingUpdate, stageUsed } from './_lib/engine.js';
+import { matchOf, teamOf, teamName, needOf, ratingUpdate, stageUsed, STAGES, STAGE_ORDER } from './_lib/engine.js';
+
+/* ---------- 录完赛果后该切到哪一场 ----------
+   默认按场次顺序往后走。同一轮次里如果有人临时离场、被跳过了，
+   不会立刻把人吸回去，而是等本轮其它场次打完再回来补齐；
+   本轮全部结束后才进入下一轮次。 */
+const stageRank = s => STAGE_ORDER.indexOf(s);
+const idNum = x => Number(String(x.id).slice(1)) || 0;
+
+function nextMatchAfter(matches, done) {
+  const rest = matches.filter(x => x.id !== done.id && x.status !== 'done');
+
+  // 1) 同轮次里排在本场之后的、最近的未完场次
+  const ahead = rest
+    .filter(x => x.stage === done.stage && idNum(x) > idNum(done))
+    .sort((a, b) => idNum(a) - idNum(b))[0];
+  if (ahead) return ahead;
+
+  // 2) 同轮次里前面被跳过、还没打的（本轮收尾时补回来）
+  const backfill = rest
+    .filter(x => x.stage === done.stage)
+    .sort((a, b) => idNum(a) - idNum(b))[0];
+  if (backfill) return backfill;
+
+  // 3) 进入下一轮次
+  return rest
+    .filter(x => stageRank(x.stage) > stageRank(done.stage))
+    .sort((a, b) => stageRank(a.stage) - stageRank(b.stage) || idNum(a) - idNum(b))[0] || null;
+}
 
 /**
  * POST /api/admin — 管理员的全部写操作
@@ -232,11 +260,21 @@ export default guard(async (req, res) => {
       }, 'id', m.id);
       if (r.error) return fail(req, res, 500, r.error.message);
 
-      // 自动切到下一场未完赛的场次
-      const next = snap.matches.find(x => x.id !== m.id && x.status !== 'done');
-      if (next) await upd('settings', { active_match: next.id }, 'id', 1);
+      // 自动切到下一场：同轮次优先往后走，被跳过的留到本轮收尾补齐
+      const next = nextMatchAfter(snap.matches, m);
+      let tail = '';
+      if (next) {
+        await upd('settings', { active_match: next.id }, 'id', 1);
+        if (next.stage !== m.stage) {
+          tail = ` · ${STAGES[next.stage].label} 开打，当前 ${next.id}`;
+        } else if (idNum(next) > idNum(m)) {
+          tail = ` · 下一场 ${next.id}`;
+        } else {
+          tail = ` · 本轮还剩 ${next.id} 未打，已切回`;
+        }
+      }
 
-      return done('赛果已保存，战力已更新');
+      return done('赛果已保存，战力已更新' + tail);
     }
 
     case 'clear-result': {
@@ -340,6 +378,22 @@ export default guard(async (req, res) => {
           .eq('status', 'idle');
       }
       return done('设置已保存', { silent: true });
+    }
+
+    /* 只清「阵容」：21 场的对阵、赛果、当场注单全部清掉
+       —— 战力、积分调整、冠军盘、账号、设置都不动，方便重新导入对阵 */
+    case 'clear-sides': {
+      await db.from('bets').delete().neq('id', '');
+      const snap = await snapIn();
+      for (const m of snap.matches) {
+        await upd('matches', {
+          a: null, b: null, status: 'idle',
+          result_a: null, result_b: null, rating_delta: null,
+          locks_at: null, remain_sec: null, finished_at: null
+        }, 'id', m.id);
+      }
+      await upd('settings', { active_match: 'S1' }, 'id', 1);
+      return done('已清空 21 场对阵与赛果，当场注单作废；战力与账号保留');
     }
 
     case 'reset-all': {

@@ -313,6 +313,7 @@ const Store = (function () {
     return r.ok ? Number(n ? n[1] : 0) : 0;
   };
   const resetAll = () => admin({ action: 'reset-all' });
+  const clearSides = () => admin({ action: 'clear-sides' });
   const resetPassword = username => admin({ action: 'reset-password', username });
 
   const placeBet = (matchId, bettorId, marketId, amount) => post('/api/bet', { matchId, bettorId, marketId, amount });
@@ -403,7 +404,7 @@ const Store = (function () {
     bulkApply, adjustPoints, deleteAdjustment, resetPassword,
     championTeamId, allDone, isEliminated, aliveTeams, champProb,
     quoteChampion, placeFutures, deleteFutures, futuresState, futuresStatus,
-    updateSettings, resetAll,
+    updateSettings, resetAll, clearSides,
 
     exportJSON() { return JSON.stringify(state, null, 2); }
   };

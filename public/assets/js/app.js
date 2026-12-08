@@ -371,8 +371,49 @@ const App = (function () {
   }
 
   /* ============================================================
-   * 看板
+   * 盘口
    * ============================================================ */
+  const mNum = x => Number(String(x.id).slice(1)) || 0;
+
+  /* 轮次进度条：默认按顺序走，谁临时离场就直接点后面的场次跳过去 */
+  function stageStrip(m) {
+    const same = Store.state.matches
+      .filter(x => x.stage === m.stage)
+      .sort((a, b) => mNum(a) - mNum(b));
+    const doneN = same.filter(x => x.status === 'done').length;
+    const left = same.length - doneN;
+    const chips = same.map(x => {
+      const isDone = x.status === 'done';
+      const cur = x.id === m.id;
+      const half = !isDone && (x.a || x.b);
+      const cls = `ss-chip${isDone ? ' done' : ''}${cur ? ' cur' : ''}${half ? ' half' : ''}`;
+      const label = x.id.replace(/^S/, '');
+      const tip = isDone ? `${x.id} 已结束` : `${x.id}${x.a && x.b ? '' : ' 对手未定'}`;
+      return IS_ADMIN
+        ? `<button class="${cls}" data-act="set-active" data-match="${x.id}" title="${tip}">${label}</button>`
+        : `<span class="${cls}" title="${tip}">${label}</span>`;
+    }).join('');
+
+    /* 本轮还有人没打完，但确实等不了（人走了）→ 允许直接推进到下一轮 */
+    const nextStage = STAGE_ORDER[STAGE_ORDER.indexOf(m.stage) + 1];
+    let jump = '';
+    if (IS_ADMIN && nextStage) {
+      const tgt = Store.state.matches
+        .filter(x => x.stage === nextStage && x.status !== 'done')
+        .sort((a, b) => mNum(a) - mNum(b))[0];
+      if (tgt) {
+        jump = `<button class="ss-chip ss-next" data-act="next-stage" data-match="${tgt.id}" data-left="${left}"
+          title="跳到${STAGES[nextStage].label}">${STAGES[nextStage].short} ›</button>`;
+      }
+    }
+
+    return `<div class="ss-bar">
+      <span class="ss-label">本轮 <b>${doneN}</b>/${same.length}</span>
+      <div class="ss-chips">${chips}</div>
+      ${jump}
+    </div>`;
+  }
+
   function renderBoard() {
     const m = Store.activeMatch();
     const board = Store.boardOf(m);
@@ -390,8 +431,9 @@ const App = (function () {
     const locked = m.status === 'locked' || m.status === 'done';
     const canBet = !locked && m.a && m.b;
 
-    const total = Store.state.matches.length;
-    const idx = Store.state.matches.findIndex(x => x.id === m.id) + 1;
+    const sameStage = Store.state.matches.filter(x => x.stage === m.stage);
+    const sTotal = sameStage.length;
+    const sIdx = sameStage.findIndex(x => x.id === m.id) + 1;
 
     /* 最近赛果（右栏，纵向） */
     const doneAll = Store.state.matches.filter(x => x.status === 'done' && x.result);
@@ -414,10 +456,10 @@ const App = (function () {
             <div class="match-right">
               ${pillFor(m)}
               ${IS_ADMIN ? `<span class="step-group">
-                <button data-act="step-match" data-dir="-1" title="上一场" ${idx <= 1 ? 'disabled' : ''}>‹</button>
-                <button data-act="step-match" data-dir="1" title="下一场" ${idx >= total ? 'disabled' : ''}>›</button>
+                <button data-act="step-match" data-dir="-1" title="上一场" ${sIdx <= 1 ? 'disabled' : ''}>‹</button>
+                <button data-act="step-match" data-dir="1" title="下一场" ${sIdx >= sTotal ? 'disabled' : ''}>›</button>
               </span>` : ''}
-              <span class="m-idx">第 ${idx} / ${total} 场</span>
+              <span class="m-idx">${STAGES[m.stage].short} 第 ${sIdx} / ${sTotal} 场</span>
             </div>
           </div>
 
@@ -426,6 +468,7 @@ const App = (function () {
             ${timerCenter(m)}
             ${teamTab(m, 'b')}
           </div>
+          ${MODE === 'board' ? '' : stageStrip(m)}
         </section>
 
         <section class="card markets-card">
@@ -462,7 +505,7 @@ const App = (function () {
       </div>
 
       <aside class="col-side">
-        ${recentPanel(m, recent, doneAll.length, total)}
+        ${recentPanel(m, recent, doneAll.length, Store.state.matches.length)}
       </aside>
       <aside class="col-side col-side-2">
         ${pointsPanel()}
@@ -526,7 +569,7 @@ const App = (function () {
       <div class="page-head">
         <div>
           <h1>赛程与对阵</h1>
-          <p>21 场赛事 · 首轮 11 场 → 抢位 3 场 → 八强 4 场 → 半决赛 2 场 → 决赛 1 场</p>
+          <p>21 场赛事 · 首轮 11 场 → 抢位 3 场 → 八强 4 场 → 半决赛 2 场 → 决赛 1 场${IS_ADMIN ? ' · 点左侧场次编号可切换当前场次' : ''}</p>
         </div>
         <div class="page-acts">
           ${IS_ADMIN ? '<button class="btn ghost" data-act="bulk">批量导入对阵</button>' : ''}
@@ -585,7 +628,7 @@ const App = (function () {
         <div class="stat"><span>总投注</span><b>${fmtInt(s.stake)}</b></div>
         <div class="stat"><span>派彩总额</span><b class="gold">${fmtInt(s.payout)}</b></div>
         <div class="stat"><span>笔数 / 中奖</span><b>${s.rows.length} / ${s.hits}</b></div>
-        <div class="stat"><span>庄家盈亏</span><b class="${s.net < 0 ? 'neg' : 'pos'}">${s.net > 0 ? '+' : ''}${fmtInt(s.net)}</b></div>
+        <div class="stat"><span>玩家总盈亏</span><b class="${s.net > 0 ? 'pos' : s.net < 0 ? 'neg' : ''}">${s.net > 0 ? '+' : ''}${fmtInt(s.net)}</b></div>
       </div>
 
       <div class="two-col">
@@ -643,7 +686,7 @@ const App = (function () {
       <div class="page-head">
         <div><h1>战力榜</h1><p>初始战力均为 1500 · 仅以场上赛果与局分作为数据源</p></div>
         <div class="page-acts">
-          <button class="btn ghost" data-act="goto" data-view="board">回到看板</button>
+          <button class="btn ghost" data-act="goto" data-view="board">回到盘口</button>
         </div>
       </div>
 
@@ -934,7 +977,7 @@ const App = (function () {
           <p>${t ? `${flag(t)} ${esc(t.country)} · ` : ''}当前余额 ${fmtInt(L[me.id] || 0)} 分 · ${all} 笔注单，已结算 ${settleRows} 笔</p>
         </div>
         <div class="page-acts">
-          <button class="btn ghost" data-act="goto" data-view="board">去看板下注</button>
+          <button class="btn ghost" data-act="goto" data-view="board">去盘口下注</button>
         </div>
       </div>
 
@@ -950,7 +993,7 @@ const App = (function () {
         ${rows.length ? `<div class="table-wrap"><table class="tbl my-tbl">
           <thead><tr><th>场次</th><th>盘口</th><th class="num">赔率</th><th class="num">金额</th><th class="mid">结果</th><th class="num">返还</th></tr></thead>
           <tbody>${chips(rows)}</tbody>
-        </table></div>` : `<div class="pad">${UI.emptyState('还没有下过注', '在「看板」选中盘口，填金额即可下注')}</div>`}
+        </table></div>` : `<div class="pad">${UI.emptyState('还没有下过注', '在「盘口」页选中一个盘口，填金额即可下注')}</div>`}
       </section>
 
       <section class="card">
@@ -958,7 +1001,7 @@ const App = (function () {
         ${futs.length ? `<div class="table-wrap"><table class="tbl my-tbl">
           <thead><tr><th>类型</th><th>押注队伍</th><th class="num">赔率</th><th class="num">金额</th><th class="mid">状态</th><th class="num">返还</th></tr></thead>
           <tbody>${futRows}</tbody>
-        </table></div>` : `<div class="pad">${UI.emptyState('还没有冠军盘注单', '看板下方「冠军盘」里选队伍 → 报价 → 下注')}</div>`}
+        </table></div>` : `<div class="pad">${UI.emptyState('还没有冠军盘注单', '「盘口」页下方「冠军盘」里选队伍 → 报价 → 下注')}</div>`}
       </section>
     </div>`;
   }
@@ -1010,6 +1053,10 @@ const App = (function () {
             <div class="set-row">
               <div class="set-info"><b>导出当前快照</b><small>JSON 文件，含赛果与全部注单，仅作备份</small></div>
               <div class="set-ctl"><button class="btn ghost sm" data-act="export">导出</button></div>
+            </div>
+            <div class="set-row">
+              <div class="set-info"><b>清空对战阵容</b><small>把 21 场的对阵与赛果清掉，方便重新抽签或重新导入；当场注单一并作废，战力与积分保留</small></div>
+              <div class="set-ctl"><button class="btn danger sm" data-act="clear-sides">清空</button></div>
             </div>
             <div class="set-row">
               <div class="set-info"><b>清空赛事与注单</b><small>保留设置、账号与对战阵容</small></div>
@@ -1553,7 +1600,7 @@ const App = (function () {
   const ADMIN_ONLY = new Set([
     'pick-side', 'set-active', 'start', 'pause', 'add30', 'lock', 'reopen',
     'reset-match', 'open-result', 'adjust', 'adjust-any', 'del-adjust', 'del-bet',
-    'del-futures', 'bulk', 'reset-all', 'reset-pwd', 'step-match'
+    'del-futures', 'bulk', 'reset-all', 'clear-sides', 'reset-pwd', 'step-match', 'next-stage'
   ]);
 
   function bind() {
@@ -1607,12 +1654,27 @@ const App = (function () {
         case 'expand-bracket': openBracket(); break;
         case 'export': exportFile(); break;
         case 'reset-all': await resetAll(); break;
+        case 'clear-sides': await clearSides(); break;
         case 'reset-pwd': await resetPwd(el.dataset.username); break;
         case 'copy-settle': copySettle(m); break;
         case 'export-csv': exportCsv(m); break;
         case 'sim-pick': await pickSim(el.dataset.side); break;
         case 'sim-format': ui.simFormat = +el.dataset.format; render(); break;
         case 'step-match': await stepMatch(+el.dataset.dir); break;
+        case 'next-stage': {
+          const left = Number(el.dataset.left) || 0;
+          if (left > 0) {
+            const okGo = await UI.confirmDialog({
+              title: '跳到下一轮',
+              text: `本轮还有 ${left} 场没打完，确定直接进入下一轮吗？这几场之后仍可以在赛程页补打。`,
+              ok: '继续'
+            });
+            if (!okGo) return;
+          }
+          bellFired[mid] = false;
+          await Store.setActive(mid);
+          break;
+        }
         case 'logout': await Auth.logout(); break;
         case 'relogin': location.reload(); break;
         default: break;
@@ -1794,6 +1856,17 @@ const App = (function () {
     UI.toast(r.ok ? '已重置' : r.msg, r.ok ? 'ok' : 'error');
   }
 
+  async function clearSides() {
+    const ok = await UI.confirmDialog({
+      title: '清空对战阵容',
+      text: '21 场的对阵与赛果会被清空，当场注单也一并作废（投注的积分会退回）。战力、积分调整、冠军盘和账号都保留。清完可以在「赛程」里重新选择对手或批量导入。',
+      danger: true, ok: '清空阵容'
+    });
+    if (!ok) return;
+    const r = await Store.clearSides();
+    UI.toast(r.ok ? '已清空对阵' : r.msg, r.ok ? 'ok' : 'error');
+  }
+
   async function resetPwd(username) {
     if (!username) return;
     const ok = await UI.confirmDialog({
@@ -1880,11 +1953,24 @@ const App = (function () {
     void modal;
   }
 
+  /* 同轮次步进：默认还是按 S1→S2→… 的顺序，
+     谁临时离场就按 › 跳过那一场，先把后面的打掉，本轮收尾时再补回来 */
   async function stepMatch(dir) {
-    const list = Store.state.matches;
-    const i = list.findIndex(m => m.id === Store.state.activeMatchId);
-    const next = list[Math.min(list.length - 1, Math.max(0, i + dir))];
-    if (next) { bellFired[next.id] = false; await Store.setActive(next.id); }
+    const cur = Store.match(Store.state.activeMatchId) || Store.state.matches[0];
+    if (!cur) return;
+    const same = Store.state.matches
+      .filter(x => x.stage === cur.stage)
+      .sort((a, b) => mNum(a) - mNum(b));
+    const i = same.findIndex(x => x.id === cur.id);
+    const target = same[i + dir];
+    if (!target) {
+      UI.toast(dir > 0
+        ? `${STAGES[cur.stage].label}已经是最后一场`
+        : `${STAGES[cur.stage].label}已经是第一场`, 'warn');
+      return;
+    }
+    bellFired[target.id] = false;
+    await Store.setActive(target.id);
   }
 
   function toggleProjection() {
@@ -1901,9 +1987,9 @@ const App = (function () {
    * 启动
    * ============================================================ */
   const NAV = {
-    admin: [['board', '看板'], ['fixtures', '赛程'], ['settle', '结算'], ['points', '积分榜'], ['power', '战力榜'], ['settings', '设置']],
-    player: [['board', '看板'], ['mine', '我的注单'], ['fixtures', '赛程'], ['settle', '结算'], ['points', '积分榜'], ['power', '战力榜']],
-    board: [['board', '看板'], ['fixtures', '赛程'], ['points', '积分榜'], ['power', '战力榜']]
+    admin: [['board', '盘口'], ['settle', '结算'], ['fixtures', '赛程'], ['points', '积分榜'], ['power', '战力榜'], ['settings', '设置']],
+    player: [['board', '盘口'], ['mine', '我的注单'], ['settle', '结算'], ['fixtures', '赛程'], ['points', '积分榜'], ['power', '战力榜']],
+    board: [['board', '盘口'], ['fixtures', '赛程'], ['points', '积分榜'], ['power', '战力榜']]
   };
 
   function buildNav() {
