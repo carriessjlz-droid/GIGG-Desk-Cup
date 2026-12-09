@@ -22,6 +22,10 @@ const App = (function () {
     champTeam: null, champQuote: null, champBettor: null };
   let bellFired = {};
   let lastSecond = -1;
+  /* 开盘提示：谁按了「开始下注」，所有客户端弹一次「下注已开始」 */
+  const kickAnnounced = new Set();
+  let kickSeeded = false;
+  let kickTimer = null;
 
   const $ = sel => document.querySelector(sel);
   const viewRoot = () => document.getElementById('view');
@@ -1141,6 +1145,63 @@ const App = (function () {
     if (txt) txt.textContent = err ? err : (age < 0 ? '连接中' : `${age}s 前同步`);
   }
 
+  /* ============================================================
+   * 「下注已开始」提示 —— 全局悬浮 tab + 音效
+   * 挂在 body 上，不随版面切换消失；玩家停在哪个页面都能看到
+   * ============================================================ */
+  function showKickBanner(m) {
+    if (kickTimer) { clearTimeout(kickTimer); kickTimer = null; }
+    const old = document.getElementById('kick-banner');
+    if (old) old.remove();
+
+    const a = m.a ? Store.teamName(m.a) : '待定';
+    const b = m.b ? Store.teamName(m.b) : '待定';
+    const sec = m.timer && m.timer.duration ? m.timer.duration : 0;
+
+    const el = document.createElement('div');
+    el.id = 'kick-banner';
+    el.className = 'kick-banner';
+    el.setAttribute('role', 'status');
+    el.innerHTML = `
+      <span class="kb-dot"></span>
+      <div class="kb-txt">
+        <b>下注已开始</b>
+        <small>${esc(m.id)} · ${esc(a)} vs ${esc(b)}${sec ? ` · ${sec}s` : ''}</small>
+      </div>
+      ${IS_BOARD ? '' : '<button class="kb-go">去下注</button>'}
+      <button class="kb-x" aria-label="关闭">✕</button>`;
+    document.body.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('in'));
+
+    const bye = () => {
+      if (kickTimer) { clearTimeout(kickTimer); kickTimer = null; }
+      el.classList.remove('in');
+      setTimeout(() => { if (el.parentNode) el.remove(); }, 240);
+    };
+    el.querySelector('.kb-x').addEventListener('click', bye);
+    const goBtn = el.querySelector('.kb-go');
+    if (goBtn) goBtn.addEventListener('click', () => { bye(); if (view !== 'board') go('board'); });
+    kickTimer = setTimeout(bye, 7000);
+  }
+
+  /* 每份新快照都比一次：某场的倒计时从「没有」变成「有」，就是刚开盘 */
+  function checkKickoff() {
+    const m = Store.activeMatch();
+    if (!m) return;
+    const running = !!(m.timer && m.timer.running && m.timer.endsAt);
+    const key = m.id + '@' + (running ? m.timer.endsAt : '-');
+    // 首屏载入时如果已经在倒计时，算「早就开过了」，不补弹
+    if (!kickSeeded) { kickSeeded = true; if (running) kickAnnounced.add(key); return; }
+    if (!running || kickAnnounced.has(key)) return;
+    kickAnnounced.add(key);
+    if (kickAnnounced.size > 200) kickAnnounced.clear();
+
+    // 管理员这台机器在点按钮时就直接放音了，这里不再重复
+    if (IS_ADMIN) return;
+    UI.Sound.kickoff();
+    showKickBanner(m);
+  }
+
   /* 计时：先判超时（任何页面都生效），再更新 DOM */
   function tickUI(force) {
     const m = Store.activeMatch();
@@ -1618,7 +1679,12 @@ const App = (function () {
         case 'pick-bettor': e.preventDefault(); UI.Sound.unlock(); await pickBettor(); break;
         case 'pick-market': selectMarket(el.dataset.market); break;
         case 'set-active': await Store.setActive(mid); go('board'); break;
-        case 'start': UI.Sound.unlock(); await Store.startTimer(mid || Store.state.activeMatchId); break;
+        case 'start': {
+          UI.Sound.unlock();
+          const r = await Store.startTimer(mid || Store.state.activeMatchId);
+          if (r && r.ok !== false) UI.Sound.kickoff();
+          break;
+        }
         case 'pause': await Store.pauseTimer(mid || Store.state.activeMatchId); break;
         case 'add30': await Store.addTime(mid || Store.state.activeMatchId, 30); break;
         case 'lock': await lockNow(mid || Store.state.activeMatchId); break;
@@ -2035,6 +2101,7 @@ const App = (function () {
     }
 
     Store.subscribe((s, meta) => {
+      checkKickoff();
       // 轮询回来如果一份数据都没变，就别重绘（省得页面一直闪）
       if (meta && meta.force === false) { paintSync(); return; }
       render();

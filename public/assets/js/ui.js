@@ -226,6 +226,17 @@ const UI = (function () {
         if (!enabled) return;
         const c = ac(); if (!c) return;
         ding(c.currentTime, 880, 0.08, 0.12);
+      },
+      /* 开盘音：「开始下注」上扬三音 + 亮尾音，和封盘的 bell 明显区分 */
+      kickoff() {
+        if (!enabled) return;
+        const c = ac(); if (!c) return;
+        const t0 = c.currentTime + 0.02;
+        ding(t0, 523.25, 0.20, 0.17);
+        ding(t0 + 0.13, 659.25, 0.20, 0.17);
+        ding(t0 + 0.26, 783.99, 0.22, 0.22);
+        ding(t0 + 0.27, 1046.5, 0.11, 0.62);
+        ding(t0 + 0.42, 1567.98, 0.07, 0.44);
       }
     };
   })();

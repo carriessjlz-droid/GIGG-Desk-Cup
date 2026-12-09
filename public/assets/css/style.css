@@ -1415,3 +1415,39 @@ body[data-mode="board"] .board{align-items:start;}
   .ss-chip{min-width:24px;height:22px;padding:0 5px;font-size:11px;}
   .ss-chip.ss-next{padding:0 8px;}
 }
+
+/* ============ 「下注已开始」全局悬浮 tab（挂 body，任何版面都可见） ============ */
+.kick-banner{
+  position:fixed;left:50%;top:86px;transform:translate(-50%,-16px);
+  z-index:280;display:flex;align-items:center;gap:11px;
+  padding:10px 11px 10px 15px;width:max-content;max-width:calc(100vw - 28px);
+  border-radius:14px;border:1px solid rgba(246,201,86,.42);
+  background:linear-gradient(180deg,rgba(19,31,25,.97),rgba(10,19,15,.97));
+  box-shadow:0 26px 54px -24px rgba(0,0,0,.92), 0 0 34px -14px rgba(246,201,86,.5);
+  backdrop-filter:blur(14px);
+  opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease;
+}
+.kick-banner.in{opacity:1;transform:translate(-50%,0);pointer-events:auto;}
+.kb-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--live);
+  box-shadow:0 0 0 0 rgba(55,227,155,.6);animation:kbPulse 1.5s ease-out infinite;}
+@keyframes kbPulse{
+  0%{box-shadow:0 0 0 0 rgba(55,227,155,.55);}
+  70%{box-shadow:0 0 0 11px rgba(55,227,155,0);}
+  100%{box-shadow:0 0 0 0 rgba(55,227,155,0);}
+}
+.kb-txt{display:flex;flex-direction:column;gap:1px;min-width:0;}
+.kb-txt b{font-size:13.5px;font-weight:700;color:var(--gold);letter-spacing:.02em;white-space:nowrap;}
+.kb-txt small{font-size:11.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.kb-go{flex:none;height:30px;padding:0 13px;border-radius:9px;font-size:12.5px;font-weight:700;
+  color:#0b120e;background:linear-gradient(180deg,var(--gold-2),var(--gold));transition:filter .15s;}
+.kb-go:hover{filter:brightness(1.06);}
+.kb-x{flex:none;width:26px;height:26px;border-radius:7px;color:var(--ink-3);font-size:11px;
+  display:grid;place-items:center;transition:color .15s,background .15s;}
+.kb-x:hover{color:var(--ink);background:rgba(255,255,255,.07);}
+
+@media (max-width:600px){
+  .kick-banner{top:96px;gap:8px;padding:9px 9px 9px 12px;border-radius:13px;max-width:calc(100vw - 20px);}
+  .kb-txt b{font-size:12.5px;}
+  .kb-txt small{font-size:10.5px;}
+  .kb-go{height:28px;padding:0 11px;font-size:12px;}
+}
