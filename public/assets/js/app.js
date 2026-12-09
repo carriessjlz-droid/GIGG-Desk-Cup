@@ -921,7 +921,7 @@ const App = (function () {
   }
 
   /* ============================================================
-   * 我的注单（玩家视角：只看自己押了什么、中了没有）
+   * 我的账户（玩家视角：余额 · 累计投注 · 净输赢 · 全部注单）
    * ============================================================ */
   function renderMine() {
     const me = Store.me;
@@ -977,7 +977,7 @@ const App = (function () {
     return `<div class="page">
       <div class="page-head">
         <div>
-          <h1>${t ? esc(t.name) : ''} 的注单</h1>
+          <h1>${t ? esc(t.name) : ''} 的账户</h1>
           <p>${t ? `${flag(t)} ${esc(t.country)} · ` : ''}当前余额 ${fmtInt(L[me.id] || 0)} 分 · ${all} 笔注单，已结算 ${settleRows} 笔</p>
         </div>
         <div class="page-acts">
@@ -993,7 +993,7 @@ const App = (function () {
       </div>
 
       <section class="card">
-        <div class="sec-h"><span class="t">当场注单</span><span class="sec-r">${rows.length} 笔</span></div>
+        <div class="sec-h"><span class="t">每场注单</span><span class="sec-r">${rows.length} 笔</span></div>
         ${rows.length ? `<div class="table-wrap"><table class="tbl my-tbl">
           <thead><tr><th>场次</th><th>盘口</th><th class="num">赔率</th><th class="num">金额</th><th class="mid">结果</th><th class="num">返还</th></tr></thead>
           <tbody>${chips(rows)}</tbody>
@@ -1213,7 +1213,7 @@ const App = (function () {
       bellFired[m.id] = true;
       UI.Sound.bell();
       flash('停止下注');
-      if (IS_ADMIN) lockNow(m.id);        // 只有管理员这台机器负责把封盘状态写进库
+      if (IS_ADMIN) lockNow(m.id, true);   // 只有管理员这台机器负责把封盘状态写进库；铃声上面已经响过
       return;
     }
     if (view !== 'board' || m.status === 'done' || m.status === 'locked') return;
@@ -1233,11 +1233,14 @@ const App = (function () {
     }
   }
 
-  async function lockNow(id) {
+  /* quiet = 时间到自动封盘时由 tickUI 已经响过铃了，这里不再重复响 */
+  async function lockNow(id, quiet) {
     const r = await Store.lockMatch(id);
     if (!r.ok) return;
-    UI.Sound.bell();
-    flash('停止下注');
+    if (!quiet) {
+      UI.Sound.bell();
+      flash('停止下注');
+    }
     UI.toast('封盘，停止下注', 'warn');
   }
 
@@ -2053,8 +2056,8 @@ const App = (function () {
    * 启动
    * ============================================================ */
   const NAV = {
-    admin: [['board', '盘口'], ['settle', '结算'], ['fixtures', '赛程'], ['points', '积分榜'], ['power', '战力榜'], ['settings', '设置']],
-    player: [['board', '盘口'], ['mine', '我的注单'], ['settle', '结算'], ['fixtures', '赛程'], ['points', '积分榜'], ['power', '战力榜']],
+    admin: [['board', '盘口'], ['settle', '结算中心'], ['fixtures', '赛程'], ['points', '积分榜'], ['power', '战力榜'], ['settings', '设置']],
+    player: [['board', '盘口'], ['mine', '我的账户'], ['settle', '结算中心'], ['fixtures', '赛程'], ['points', '积分榜'], ['power', '战力榜']],
     board: [['board', '盘口'], ['fixtures', '赛程'], ['points', '积分榜'], ['power', '战力榜']]
   };
 

@@ -1269,7 +1269,7 @@ body[data-mode="board"] .board{align-items:start;}
     border-left:0;border-right:0;overflow-x:auto;scrollbar-width:none;
   }
   .nav::-webkit-scrollbar{display:none;}
-  .nav button{padding:7px 13px;font-size:12.5px;}
+  .nav button{padding:7px 10px;font-size:12.5px;}
 
   /* ---------- 比赛卡：计时器一行，两支队伍左右并排 ---------- */
   .match-top{padding:7px 11px;gap:7px;flex-wrap:wrap;}
@@ -1450,4 +1450,33 @@ body[data-mode="board"] .board{align-items:start;}
   .kb-txt b{font-size:12.5px;}
   .kb-txt small{font-size:10.5px;}
   .kb-go{height:28px;padding:0 11px;font-size:12px;}
+}
+
+/* ---------- 我的账户：两张注单表在窄屏改成堆叠卡片，不再横向裁切 ---------- */
+@media (max-width:600px){
+  .my-tbl{display:block;table-layout:auto;max-width:none;}
+  .my-tbl thead{display:none;}
+  .my-tbl tbody{display:block;}
+  .my-tbl tr{
+    display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 9px;
+    padding:11px 13px;border-bottom:1px solid rgba(255,255,255,.05);
+  }
+  .my-tbl tr:last-child{border-bottom:0;}
+  .my-tbl tr.hit{background:rgba(55,227,155,.055);}
+  .my-tbl td{
+    display:block;width:auto;padding:0;border:0;
+    white-space:normal;text-align:left;font-size:13px;line-height:1.5;
+  }
+  .my-tbl td:nth-child(1){order:0;}
+  .my-tbl td:nth-child(5){order:1;margin-left:auto;}
+  .my-tbl td:nth-child(2){
+    order:2;flex:1 1 100%;font-size:13.5px;color:var(--ink);
+    white-space:normal;overflow:visible;text-overflow:clip;
+  }
+  .my-tbl td:nth-child(3){order:3;color:var(--ink-2);font-family:var(--font-display);}
+  .my-tbl td:nth-child(4){order:4;color:var(--ink-2);font-family:var(--font-display);}
+  .my-tbl td:nth-child(4)::after{content:' 分';color:var(--ink-3);font-size:11px;font-family:var(--font-cn);}
+  .my-tbl td:nth-child(6){order:5;margin-left:auto;text-align:right;}
+  .my-tbl td:nth-child(6)::before{content:'返 ';color:var(--ink-3);font-size:11px;font-family:var(--font-cn);font-weight:400;}
+  .my-tbl td .flag{width:20px;height:14px;vertical-align:-2px;}
 }
