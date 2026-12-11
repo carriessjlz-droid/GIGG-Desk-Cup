@@ -25,10 +25,12 @@ const Store = (function () {
   function blank() {
     return {
       version: 1,
-      settings: { countdown: 120, minOdds: 1, k: 32, initialChips: 1000, sound: true, showProb: true },
+      settings: { countdown: 30, minOdds: 1, k: 32, initialChips: 1000, sound: true, showProb: true },
       teams: [],
       matches: [],
       adjustments: [],
+      practice: [],
+      practiceAdjustments: [],
       futures: { bets: [] },
       activeMatchId: 'S1'
     };
@@ -54,7 +56,9 @@ const Store = (function () {
       s.matches.map(m => [m.id, m.a, m.b, m.status, m.result ? m.result.a + '-' + m.result.b : '', m.timer.endsAt || ''].join('|')).join(','),
       s.matches.reduce((n, m) => n + (m.bets ? m.bets.length : 0), 0),
       (s.futures.bets || []).length,
-      (s.adjustments || []).length
+      (s.adjustments || []).length,
+      (s.practice || []).length,
+      (s.practiceAdjustments || []).length
     ].join('§');
   }
 
@@ -316,6 +320,38 @@ const Store = (function () {
   const clearSides = () => admin({ action: 'clear-sides' });
   const resetPassword = username => admin({ action: 'reset-password', username });
 
+  /* ---------- 演练赛 ---------- */
+  const practiceList = () => (state.practice || []).slice();
+  const baseOf = teamId => {
+    const t = team(teamId);
+    return t ? (t.baseRating == null ? 1500 : t.baseRating) : 1500;
+  };
+  const practiceStats = teamId => {
+    let played = 0, wins = 0;
+    practiceList().forEach(p => {
+      if (!p.result || (p.a !== teamId && p.b !== teamId)) return;
+      played++;
+      const mine = p.a === teamId ? p.result.a : p.result.b;
+      const opp = p.a === teamId ? p.result.b : p.result.a;
+      if (mine > opp) wins++;
+    });
+    return { played, wins, losses: played - wins };
+  };
+
+  const addPractice = (a, b, format, x, y, note) =>
+    admin({ action: 'practice-add', a, b, format, resultA: x, resultB: y, note: note || '' });
+  const deletePractice = id => admin({ action: 'practice-del', id });
+  const clearPractice = () => admin({ action: 'practice-clear' });
+  const adjustBase = (teamId, delta, note) => admin({ action: 'practice-adjust', teamId, delta, note });
+  const deleteBaseAdjust = id => admin({ action: 'practice-del-adjust', id });
+  const importPractice = async rows => {
+    const r = await admin({ action: 'practice-import', rows });
+    const n = /导入 (\d+)/.exec(r.msg || '');
+    return r.ok ? Number(n ? n[1] : 0) : 0;
+  };
+  const applyBase = () => admin({ action: 'practice-apply' });
+  const resetBase = () => admin({ action: 'reset-base' });
+
   const placeBet = (matchId, bettorId, marketId, amount) => post('/api/bet', { matchId, bettorId, marketId, amount });
   const placeFutures = (teamId, bettorId, amount, odds) => post('/api/champ', {
     action: 'bet', teamId, bettorId, amount, expectOdds: odds
@@ -399,9 +435,12 @@ const Store = (function () {
     team, teamName, match, activeMatch, stats, eliminated, balances, ledger,
     stageUsed, marketWinnerSide, selfBetBlocked,
     boardOf, marketDefs, marketLabel,
+    practiceList, baseOf, practiceStats,
     setActive, setSide, swapSides, startTimer, pauseTimer, addTime, setDuration,
     lockMatch, reopenMatch, placeBet, deleteBet, saveResult, clearResult, resetMatch,
     bulkApply, adjustPoints, deleteAdjustment, resetPassword,
+    addPractice, deletePractice, clearPractice, adjustBase, deleteBaseAdjust,
+    importPractice, applyBase, resetBase,
     championTeamId, allDone, isEliminated, aliveTeams, champProb,
     quoteChampion, placeFutures, deleteFutures, futuresState, futuresStatus,
     updateSettings, resetAll, clearSides,

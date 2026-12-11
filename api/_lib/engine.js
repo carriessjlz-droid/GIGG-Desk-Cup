@@ -151,15 +151,43 @@ export const payoutRatio = list => list.reduce((s, x) => s + 1 / x.odds, 0);
 /* ---------- 战力 ---------- */
 const FORMAT_K = { 1: 0.75, 3: 1, 5: 1.25 };
 
-export function ratingUpdate(ratingA, ratingB, format, a, b, k) {
+/* 局分差系数：正式赛用 1.2（横扫与苦战拉开差距），演练赛用 0.12（保守，避免练习赛把初始战力顶太高） */
+export const MARGIN_COEF = 1.2;
+export const PRACTICE_COEF = 0.12;
+
+export function ratingUpdate(ratingA, ratingB, format, a, b, k, coef) {
   const need = needOf(format);
   const p = pGame(ratingA, ratingB);
   const expectA = seriesWin(p, need);
   const scoreA = a > b ? 1 : 0;
   const margin = Math.abs(a - b);
-  const kEff = (Number(k) || 32) * (FORMAT_K[format] || 1) * (1 + 0.12 * (margin - 1));
+  const c = coef == null ? MARGIN_COEF : Number(coef);
+  const kEff = (Number(k) || 32) * (FORMAT_K[format] || 1) * (1 + c * (margin - 1));
   const delta = kEff * (scoreA - expectA);
   return { delta, ratingA: ratingA + delta, ratingB: ratingB - delta, expectA };
+}
+
+/* ============================================================
+ * 演练赛 → 初始战力
+ * ------------------------------------------------------------
+ * 不做增量存储，每次从 1500 起按录入顺序全量重跑一遍，
+ * 所以增删改任何一条演练赛赛果，所有人的初始战力都会自动对齐。
+ * 最后再叠加该选手的手动调整。
+ * ============================================================ */
+export function baseRatings(teamIds, practice, adjustments, k) {
+  const out = {};
+  (teamIds || []).forEach(id => { out[id] = BASE_RATING; });
+  (practice || []).forEach(p => {
+    if (!p || !p.a || !p.b || !p.result) return;
+    if (out[p.a] == null || out[p.b] == null) return;
+    const u = ratingUpdate(out[p.a], out[p.b], p.format || 3, p.result.a, p.result.b, k, PRACTICE_COEF);
+    out[p.a] = u.ratingA;
+    out[p.b] = u.ratingB;
+  });
+  (adjustments || []).forEach(a => {
+    if (out[a.teamId] != null) out[a.teamId] += Number(a.delta) || 0;
+  });
+  return out;
 }
 
 /* ============================================================

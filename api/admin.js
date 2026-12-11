@@ -1,7 +1,7 @@
 import { send, fail, allow, requireAdmin, guard, body, nid } from './_lib/http.js';
 import { db } from './_lib/db.js';
 import { getSnapshot, invalidate, clientState, meOf } from './_lib/snapshot.js';
-import { matchOf, teamOf, teamName, needOf, ratingUpdate, stageUsed, STAGES, STAGE_ORDER } from './_lib/engine.js';
+import { matchOf, teamOf, teamName, needOf, ratingUpdate, baseRatings, stageUsed, STAGES, STAGE_ORDER } from './_lib/engine.js';
 
 /* ---------- 录完赛果后该切到哪一场 ----------
    默认按场次顺序往后走。同一轮次里如果有人临时离场、被跳过了，
@@ -9,6 +9,26 @@ import { matchOf, teamOf, teamName, needOf, ratingUpdate, stageUsed, STAGES, STA
    本轮全部结束后才进入下一轮次。 */
 const stageRank = s => STAGE_ORDER.indexOf(s);
 const idNum = x => Number(String(x.id).slice(1)) || 0;
+
+/* 演练赛导入时，ID / 编号 / 人名 都能认 */
+function resolveTeamId(snap, v) {
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return null;
+  if (teamOf(snap, s)) return s;
+  const low = s.toLowerCase();
+  const hit = snap.teams.find(t =>
+    String(t.name).toLowerCase() === low || t.code === s || t.country === s);
+  return hit ? hit.id : null;
+}
+
+/* 演练赛两张表还没建时，给一句人话，而不是把 schema cache 报错丢给使用者 */
+function dbError(e, what) {
+  const m = String((e && e.message) || '');
+  if (/practice_matches|practice_adjustments|schema cache/i.test(m)) {
+    return `${what}失败：请先在 Supabase 执行 sql/migrate-practice.sql`;
+  }
+  return `${what}失败：${m}`;
+}
 
 function nextMatchAfter(matches, done) {
   const rest = matches.filter(x => x.id !== done.id && x.status !== 'done');
@@ -354,13 +374,125 @@ export default guard(async (req, res) => {
     }
 
     /* ============================================================
+     * 演练赛（练习赛）→ 初始战力
+     * ------------------------------------------------------------
+     * 初始战力不落库：每次由演练赛赛果从 1500 起全量重算，
+     * 所以增删任何一条记录都不会留下累计误差。
+     * ============================================================ */
+    case 'practice-add': {
+      const snap = await snapIn();
+      const aId = resolveTeamId(snap, b.a), bId = resolveTeamId(snap, b.b);
+      if (!aId || !bId) return fail(req, res, 400, '请选择两位选手');
+      if (aId === bId) return fail(req, res, 400, '两位选手不能相同');
+      const format = [1, 3, 5].includes(Number(b.format)) ? Number(b.format) : 3;
+      const x = Math.round(Number(b.resultA)), y = Math.round(Number(b.resultB));
+      const need = needOf(format);
+      const hi = Math.max(x, y), lo = Math.min(x, y);
+      if (!Number.isFinite(x) || !Number.isFinite(y) || hi !== need || lo >= need) {
+        return fail(req, res, 400, '比分不符合赛制');
+      }
+      const r = await db.from('practice_matches').insert({
+        id: nid('PM'), a: aId, b: bId, format, result_a: x, result_b: y,
+        note: String(b.note || '').slice(0, 40)
+      });
+      if (r.error) return fail(req, res, 500, dbError(r.error, '保存演练赛'));
+      return done(`已记录 ${teamName(snap, aId)} ${x}:${y} ${teamName(snap, bId)}`);
+    }
+
+    case 'practice-del': {
+      const id = String(b.id || '');
+      if (!id) return fail(req, res, 400, '缺少记录号');
+      const r = await db.from('practice_matches').delete().eq('id', id);
+      if (r.error) return fail(req, res, 500, dbError(r.error, '删除演练赛'));
+      return done('已删除这条演练赛，初始战力已重算');
+    }
+
+    case 'practice-clear': {
+      const r = await db.from('practice_matches').delete().neq('id', '');
+      if (r.error) return fail(req, res, 500, dbError(r.error, '清空演练赛'));
+      return done('演练赛已清空，初始战力回到手动调整后的值');
+    }
+
+    case 'practice-adjust': {
+      const snap = await snapIn();
+      const teamId = String(b.teamId || '');
+      if (!teamOf(snap, teamId)) return fail(req, res, 400, '选手不存在');
+      const d = Math.round(Number(b.delta));
+      if (!d) return fail(req, res, 400, '请输入非 0 的调整分数');
+      const r = await db.from('practice_adjustments').insert({
+        id: nid('PA'), player_id: teamId, delta: d, note: String(b.note || '').slice(0, 40)
+      });
+      if (r.error) return fail(req, res, 500, dbError(r.error, '调整初始战力'));
+      return done(`${teamName(snap, teamId)} 初始战力 ${d > 0 ? '+' : ''}${d}`);
+    }
+
+    case 'practice-del-adjust': {
+      const r = await db.from('practice_adjustments').delete().eq('id', String(b.id || ''));
+      if (r.error) return fail(req, res, 500, dbError(r.error, '撤销调整'));
+      return done('已撤销这条初始战力调整');
+    }
+
+    case 'practice-import': {
+      const snap = await snapIn();
+      const rows = Array.isArray(b.rows) ? b.rows : [];
+      if (!rows.length) return fail(req, res, 400, '没有可导入的赛果');
+      let n = 0, skip = 0;
+      for (const row of rows) {
+        const aId = resolveTeamId(snap, row.a), bId = resolveTeamId(snap, row.b);
+        if (!aId || !bId || aId === bId) { skip++; continue; }
+        const format = [1, 3, 5].includes(Number(row.format)) ? Number(row.format) : 3;
+        const need = needOf(format);
+        const x = Math.round(Number(row.scoreA)), y = Math.round(Number(row.scoreB));
+        const hi = Math.max(x, y), lo = Math.min(x, y);
+        if (!Number.isFinite(x) || !Number.isFinite(y) || hi !== need || lo >= need) { skip++; continue; }
+        const r = await db.from('practice_matches').insert({
+          id: nid('PM'), a: aId, b: bId, format, result_a: x, result_b: y,
+          note: String(row.note || '').slice(0, 40)
+        });
+        if (r.error) { skip++; continue; }
+        n++;
+      }
+      if (!n) return fail(req, res, 400, '没有一行能识别，请检查人名与比分');
+      return done(`已导入 ${n} 场演练赛` + (skip ? `，${skip} 行被跳过` : ''));
+    }
+
+    /* 把当前算出来的初始战力应用到正式赛（开赛前用一次） */
+    case 'practice-apply': {
+      const snap = await snapIn();
+      if (snap.matches.some(m => m.result)) {
+        return fail(req, res, 400, '正式赛已有赛果，请先清空赛果再应用初始战力');
+      }
+      const base = baseRatings(snap.teams.map(t => t.id), snap.practice, snap.practiceAdjustments, snap.settings.k);
+      for (const t of snap.teams) {
+        const v = Math.round((base[t.id] == null ? 1500 : base[t.id]) * 100) / 100;
+        const r = await upd('players', { rating: v }, 'id', t.id);
+        if (r.error) return fail(req, res, 500, dbError(r.error, '应用初始战力'));
+      }
+      return done('已把初始战力应用到正式赛战力');
+    }
+
+    /* 重置所有初始战力为 1500：清空演练赛与手动调整 */
+    case 'reset-base': {
+      const snap = await snapIn();
+      await db.from('practice_matches').delete().neq('id', '');
+      await db.from('practice_adjustments').delete().neq('id', '');
+      const hasResult = snap.matches.some(m => m.result);
+      if (!hasResult) {
+        for (const t of snap.teams) await upd('players', { rating: 1500 }, 'id', t.id);
+      }
+      return done(hasResult
+        ? '初始战力已重置为 1500（正式赛已有赛果，当前战力未改动）'
+        : '初始战力与当前战力都已重置为 1500');
+    }
+
+    /* ============================================================
      * 设置
      * ============================================================ */
     case 'settings': {
       const snap = await snapIn();
       const p = b.patch || {};
       const patch = {};
-      if (p.countdown != null) patch.countdown = Math.max(10, Math.min(3600, Math.round(Number(p.countdown) || 120)));
+      if (p.countdown != null) patch.countdown = Math.max(5, Math.min(3600, Math.round(Number(p.countdown) || 30)));
       if (p.minOdds != null) patch.min_odds = Math.max(1, Math.min(10, Math.round((Number(p.minOdds) || 1) * 10) / 10));
       if (p.k != null) patch.k = Math.max(8, Math.min(80, Math.round(Number(p.k) || 32)));
       if (p.initialChips != null) patch.initial_chips = Math.max(0, Math.min(1000000, Math.round(Number(p.initialChips) || 0)));
@@ -381,7 +513,7 @@ export default guard(async (req, res) => {
     }
 
     /* 只清「阵容」：全部场次的对阵、赛果、当场注单清掉
-       —— 战力、积分调整、冠军盘、账号、设置都不动，方便重新导入对阵 */
+       —— 战力回到「初始战力」（演练赛推算值），积分调整、冠军盘、账号、设置都不动 */
     case 'clear-sides': {
       await db.from('bets').delete().neq('id', '');
       const snap = await snapIn();
@@ -392,8 +524,13 @@ export default guard(async (req, res) => {
           locks_at: null, remain_sec: null, finished_at: null
         }, 'id', m.id);
       }
+      const base = baseRatings(snap.teams.map(t => t.id), snap.practice, snap.practiceAdjustments, snap.settings.k);
+      for (const t of snap.teams) {
+        const v = Math.round((base[t.id] == null ? 1500 : base[t.id]) * 100) / 100;
+        await upd('players', { rating: v }, 'id', t.id);
+      }
       await upd('settings', { active_match: 'S1' }, 'id', 1);
-      return done(`已清空 ${snap.matches.length} 场对阵与赛果，当场注单作废；战力与账号保留`);
+      return done(`已清空 ${snap.matches.length} 场对阵与赛果，当场注单作废；战力已回到初始战力`);
     }
 
     case 'reset-all': {

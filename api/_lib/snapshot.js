@@ -82,6 +82,8 @@ export function clientState(snap, now = Date.now()) {
       finishedAt: m.finishedAt
     })),
     adjustments: snap.adjustments.map(a => ({ ...a })),
+    practice: (snap.practice || []).map(p => ({ ...p, result: p.result ? { ...p.result } : null })),
+    practiceAdjustments: (snap.practiceAdjustments || []).map(a => ({ ...a })),
     futures: { bets: snap.futures.bets.map(b => ({ ...b })) },
     activeMatchId: snap.settings.activeMatchId
   };

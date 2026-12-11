@@ -13,11 +13,11 @@
   --gold:#f6c956;
   --gold-2:#ffe3a3;
   --gold-dim:rgba(246,201,86,.14);
-  --a:#ff7e5f;
-  --b:#57c8ff;
+  --a:#ff5a4d;
+  --b:#ffd21f;
   /* 盘口方块里用的字色：同色系但更亮一档，深底上更抓眼 */
-  --a-ink:#ff8b6c;
-  --b-ink:#69cfff;
+  --a-ink:#ff8175;
+  --b-ink:#ffe26b;
   --live:#37e39b;
   --danger:#ff6060;
   --danger-dim:rgba(255,96,96,.12);
@@ -43,7 +43,7 @@ body{
   background:
     radial-gradient(1100px 620px at 10% -12%, rgba(55,227,155,.10), transparent 62%),
     radial-gradient(900px 520px at 94% -4%, rgba(246,201,86,.075), transparent 58%),
-    radial-gradient(900px 760px at 50% 118%, rgba(87,200,255,.055), transparent 62%),
+    radial-gradient(900px 760px at 50% 118%, rgba(255,210,31,.045), transparent 62%),
     var(--bg);
   -webkit-font-smoothing:antialiased;
 }
@@ -173,7 +173,7 @@ img{display:block;max-width:100%;}
   padding:3px 7px;border-radius:5px;border:1px solid var(--line-2);color:var(--ink-2);
 }
 .fmt-5{color:var(--gold);border-color:rgba(246,201,86,.35);background:rgba(246,201,86,.08);}
-.fmt-3{color:#8fd2ff;border-color:rgba(87,200,255,.3);background:rgba(87,200,255,.07);}
+.fmt-3{color:#7fe3c4;border-color:rgba(127,227,196,.3);background:rgba(127,227,196,.07);}
 .fmt-1{color:var(--ink-2);}
 
 .pill{
@@ -247,10 +247,10 @@ button.ss-chip.ss-next:hover{background:rgba(246,201,86,.18);border-color:rgba(2
   border:1px solid transparent;transition:.18s;min-width:0;
 }
 .tab:hover{border-color:var(--line-2);background:rgba(255,255,255,.028);}
-.side-a{background:linear-gradient(180deg,rgba(255,126,95,.09),transparent 80%);border-color:rgba(255,126,95,.16);}
-.side-b{background:linear-gradient(180deg,rgba(87,200,255,.09),transparent 80%);border-color:rgba(87,200,255,.16);}
-.side-a:hover{border-color:rgba(255,126,95,.45);}
-.side-b:hover{border-color:rgba(87,200,255,.45);}
+.side-a{background:linear-gradient(180deg,rgba(255,90,77,.16),rgba(255,90,77,.02) 82%);border-color:rgba(255,90,77,.38);}
+.side-b{background:linear-gradient(180deg,rgba(255,210,31,.13),rgba(255,210,31,.02) 82%);border-color:rgba(255,210,31,.34);}
+.side-a:hover{border-color:rgba(255,90,77,.72);background:linear-gradient(180deg,rgba(255,90,77,.23),rgba(255,90,77,.03) 82%);}
+.side-b:hover{border-color:rgba(255,210,31,.68);background:linear-gradient(180deg,rgba(255,210,31,.19),rgba(255,210,31,.03) 82%);}
 .tab-flag .flag{width:62px;height:40px;border-radius:5px;}
 .tab-name{font-family:var(--font-display);font-size:clamp(21px,1.75vw,30px);font-weight:700;letter-spacing:.005em;line-height:1.05;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
@@ -361,47 +361,47 @@ button.ss-chip.ss-next:hover{background:rgba(246,201,86,.18);border-color:rgba(2
 .mkt-l2:empty{display:none;}
 .mkt.sel .mkt-l2{color:#fff;}
 
-/* ---------- 按方上色：A 方红、B 方蓝，和赛事看板左右两块同一色系 ---------- */
+/* ---------- 按方上色：A 方红、B 方黄，和赛事看板左右两块同一色系 ---------- */
 .mkt.is-a{
-  border-color:rgba(255,126,95,.46);
-  background:linear-gradient(180deg,rgba(255,126,95,.17),rgba(255,126,95,.035));
+  border-color:rgba(255,90,77,.66);
+  background:linear-gradient(180deg,rgba(255,90,77,.26),rgba(255,90,77,.055));
 }
 .mkt.is-b{
-  border-color:rgba(87,200,255,.46);
-  background:linear-gradient(180deg,rgba(87,200,255,.17),rgba(87,200,255,.035));
+  border-color:rgba(255,215,40,.62);
+  background:linear-gradient(180deg,rgba(255,215,40,.26),rgba(255,215,40,.05));
 }
 .mkt.is-a:hover{
-  border-color:rgba(255,126,95,.85);
-  background:linear-gradient(180deg,rgba(255,126,95,.26),rgba(255,126,95,.08));
+  border-color:rgba(255,90,77,.95);
+  background:linear-gradient(180deg,rgba(255,90,77,.34),rgba(255,90,77,.10));
 }
 .mkt.is-b:hover{
-  border-color:rgba(87,200,255,.85);
-  background:linear-gradient(180deg,rgba(87,200,255,.26),rgba(87,200,255,.08));
+  border-color:rgba(255,210,31,.92);
+  background:linear-gradient(180deg,rgba(255,210,31,.30),rgba(255,210,31,.09));
 }
 .mkt.is-a .mkt-l1,.mkt.is-a .mkt-l2{color:var(--a-ink);}
 .mkt.is-b .mkt-l1,.mkt.is-b .mkt-l2{color:var(--b-ink);}
 .mkt.is-a .mkt-l1,.mkt.is-b .mkt-l1{font-weight:600;}
-.mkt.is-a .mkt-l2{text-shadow:0 0 22px rgba(255,126,95,.42);}
-.mkt.is-b .mkt-l2{text-shadow:0 0 22px rgba(87,200,255,.42);}
+.mkt.is-a .mkt-l2{text-shadow:0 0 22px rgba(255,90,77,.55);}
+.mkt.is-b .mkt-l2{text-shadow:0 0 22px rgba(255,210,31,.5);}
 /* 没有比分行的那种格子（独赢盘），第一行就是主角，放大 */
 .mkt.is-plain .mkt-l1{font-size:16px;font-weight:700;opacity:1;font-family:var(--font-display);letter-spacing:.01em;}
 
-/* 选中态：不用金色，直接换成这一方的红 / 蓝并加深加粗，
+/* 选中态：不用金色，直接换成这一方的红 / 黄并加深加粗，
    一眼就能看出「现在选的是谁的盘」；总盘数没有方色，用中性白 */
 .mkt.sel.is-a{
-  border-color:rgba(255,126,95,.95);
-  background:linear-gradient(180deg,rgba(255,126,95,.30),rgba(255,126,95,.09));
-  box-shadow:0 0 0 1.5px rgba(255,126,95,.55),0 18px 36px -18px rgba(255,126,95,.8);
+  border-color:rgba(255,90,77,.98);
+  background:linear-gradient(180deg,rgba(255,90,77,.36),rgba(255,90,77,.11));
+  box-shadow:0 0 0 1.5px rgba(255,90,77,.6),0 18px 36px -18px rgba(255,90,77,.85);
 }
 .mkt.sel.is-b{
-  border-color:rgba(87,200,255,.95);
-  background:linear-gradient(180deg,rgba(87,200,255,.30),rgba(87,200,255,.09));
-  box-shadow:0 0 0 1.5px rgba(87,200,255,.55),0 18px 36px -18px rgba(87,200,255,.8);
+  border-color:rgba(255,210,31,.98);
+  background:linear-gradient(180deg,rgba(255,210,31,.32),rgba(255,210,31,.10));
+  box-shadow:0 0 0 1.5px rgba(255,210,31,.55),0 18px 36px -18px rgba(255,210,31,.8);
 }
-.mkt.sel.is-a .mkt-l1,.mkt.sel.is-a .mkt-l2{color:#ffb096;font-weight:700;}
-.mkt.sel.is-b .mkt-l1,.mkt.sel.is-b .mkt-l2{color:#9adfff;font-weight:700;}
-.mkt.sel.is-a .mkt-l2{text-shadow:0 0 26px rgba(255,126,95,.75);}
-.mkt.sel.is-b .mkt-l2{text-shadow:0 0 26px rgba(87,200,255,.75);}
+.mkt.sel.is-a .mkt-l1,.mkt.sel.is-a .mkt-l2{color:#ffa79e;font-weight:700;}
+.mkt.sel.is-b .mkt-l1,.mkt.sel.is-b .mkt-l2{color:#ffec9c;font-weight:700;}
+.mkt.sel.is-a .mkt-l2{text-shadow:0 0 26px rgba(255,90,77,.8);}
+.mkt.sel.is-b .mkt-l2{text-shadow:0 0 26px rgba(255,210,31,.7);}
 .mkt.sel.is-plain .mkt-l1{font-weight:800;}
 .mkt.dead .mkt-l1,.mkt.dead .mkt-l2{opacity:.55;text-shadow:none;}
 
@@ -737,7 +737,7 @@ button.fx-id:hover{color:var(--gold);text-decoration-color:var(--gold);}
 /* 战力榜 */
 .rank-list{display:flex;flex-direction:column;}
 .rank-head,.rank-row{
-  display:grid;grid-template-columns:36px minmax(170px,1.5fr) 62px 90px 56px 60px 70px;
+  display:grid;grid-template-columns:36px minmax(170px,1.5fr) 62px 56px 90px 56px 60px 70px;
   gap:10px;align-items:center;padding:0 20px;
 }
 .rank-head{height:32px;font-size:10px;letter-spacing:.08em;color:var(--ink-3);border-bottom:1px solid var(--line);}
@@ -756,6 +756,54 @@ button.fx-id:hover{color:var(--gold);text-decoration-color:var(--gold);}
 .rk-bar i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,rgba(246,201,86,.5),var(--gold));}
 .rk-rec,.rk-games,.rk-chip{font-family:var(--font-display);font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums;}
 .rk-rec i{font-style:normal;color:var(--ink-3);padding:0 2px;}
+.rk-base{font-family:var(--font-display);font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums;}
+
+/* ============================ 演练赛 ============================ */
+.col-stack{display:flex;flex-direction:column;gap:16px;min-width:0;}
+.pr-form{padding:14px 20px 18px;display:flex;flex-direction:column;gap:14px;}
+.pr-pick{display:grid;grid-template-columns:1fr 34px 1fr;gap:10px;align-items:end;}
+.pr-side{display:flex;flex-direction:column;gap:6px;min-width:0;}
+.pr-side > span{font-size:10.5px;letter-spacing:.1em;color:var(--ink-3);}
+.pr-side .inp{width:100%;}
+.pr-vs-mini{font-family:var(--font-display);font-size:11px;color:var(--ink-3);text-align:center;padding-bottom:11px;}
+.pr-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.pr-lab{font-size:10.5px;letter-spacing:.1em;color:var(--ink-3);flex:none;width:28px;}
+.pr-segs{display:flex;gap:6px;flex:1;min-width:180px;}
+.pr-segs .seg{height:32px;}
+.pr-score{width:56px;height:34px;text-align:center;font-family:var(--font-display);font-size:16px;}
+.pr-colon{color:var(--ink-3);font-family:var(--font-display);}
+.pr-note{flex:1;min-width:110px;height:34px;}
+.pr-go{height:34px;padding:0 20px;margin-left:auto;}
+
+.pr-list{display:flex;flex-direction:column;max-height:312px;overflow-y:auto;}
+.pr-row{display:grid;grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr) 44px minmax(0,1fr) 26px;
+  gap:10px;align-items:center;padding:10px 20px;border-bottom:1px solid rgba(255,255,255,.035);font-size:12.5px;}
+.pr-row:last-child{border-bottom:0;}
+.pr-row:hover{background:rgba(255,255,255,.025);}
+.pr-nm{color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pr-nm.w{color:var(--ink);font-weight:600;}
+.pr-sc{font-family:var(--font-display);text-align:center;color:var(--ink-2);font-variant-numeric:tabular-nums;}
+.pr-sc b{font-size:14px;color:var(--ink);}
+.pr-sc i{font-style:normal;color:var(--ink-3);padding:0 2px;}
+.pr-tag{font-size:9.5px;letter-spacing:.06em;color:var(--ink-3);text-align:center;border:1px solid var(--line);border-radius:5px;padding:2px 0;}
+.pr-note-t{font-size:11px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pr-del{width:22px;height:22px;border-radius:6px;border:1px solid transparent;background:transparent;
+  color:var(--ink-3);font-size:11px;line-height:1;transition:.14s;}
+.pr-del:hover{color:#ff8175;border-color:rgba(255,90,77,.35);background:rgba(255,90,77,.1);}
+
+.pr-tbl td{padding:8px 14px;}
+.pr-tbl th{padding:8px 14px;}
+.pr-tbl th:first-child,.pr-tbl td:first-child{width:34px;padding-left:18px;padding-right:0;}
+.pr-tbl .pr-who{display:flex;align-items:center;gap:7px;white-space:nowrap;}
+.pr-tbl .btn.tiny{height:24px;padding:0 10px;font-size:11px;}
+
+.pr-adj-list{display:flex;flex-direction:column;}
+.pr-adj-row{display:grid;grid-template-columns:minmax(0,1fr) 54px minmax(0,1.2fr) 26px;gap:10px;align-items:center;
+  padding:9px 20px;border-bottom:1px solid rgba(255,255,255,.035);font-size:12.5px;}
+.pr-adj-row:last-child{border-bottom:0;}
+.pr-adj-nm{color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pr-adj-row b{font-family:var(--font-display);text-align:right;font-variant-numeric:tabular-nums;}
+.pr-adj-row small{font-size:11px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 
 .sim-pick{display:grid;grid-template-columns:1fr 34px 1fr;gap:8px;align-items:center;padding:16px 18px 10px;}
 .sim-team{
@@ -1086,7 +1134,7 @@ body.proj .scoreboard .btn.sm{height:34px;font-size:12.5px;}
   /* 站名比原来长，窄一点的屏幕先让出这块，别把标题截了 */
   .live-badge{display:none;}
   .fx-row{grid-template-columns:46px 40px minmax(100px,1fr) 30px minmax(100px,1fr) 40px 76px 110px;gap:8px;padding:8px 14px;}
-  .rank-head,.rank-row{grid-template-columns:30px minmax(140px,1.4fr) 54px 70px 50px 54px 62px;}
+  .rank-head,.rank-row{grid-template-columns:30px minmax(140px,1.4fr) 54px 48px 70px 50px 54px 62px;}
   .bb-form{grid-template-columns:minmax(130px,1.1fr) minmax(110px,1fr) 96px minmax(120px,.8fr) auto;}
   .champ-form{grid-template-columns:minmax(120px,1fr) minmax(120px,1fr) auto 96px minmax(130px,1fr) auto;}
 }
@@ -1340,11 +1388,12 @@ body[data-mode="board"] .board{align-items:start;}
   .fx-status{text-align:right;}
   .fx-acts{grid-column:1 / -1;justify-content:flex-start;}
 
-  /* ---------- 战力总表：只留 # / 球队 / 战力 / 战绩 ---------- */
-  .rank-head,.rank-row{grid-template-columns:24px minmax(0,1fr) 56px 52px;gap:7px;padding:0 12px;}
-  .rank-head > :nth-child(4),.rank-row > :nth-child(4),
+  /* ---------- 战力总表：只留 # / 球队 / 战力 / 初始战力 ---------- */
+  .rank-head,.rank-row{grid-template-columns:24px minmax(0,1fr) 54px 50px;gap:7px;padding:0 12px;}
+  .rank-head > :nth-child(5),.rank-row > :nth-child(5),
   .rank-head > :nth-child(6),.rank-row > :nth-child(6),
-  .rank-head > :nth-child(7),.rank-row > :nth-child(7){display:none;}
+  .rank-head > :nth-child(7),.rank-row > :nth-child(7),
+  .rank-head > :nth-child(8),.rank-row > :nth-child(8){display:none;}
   .rank-row{height:42px;font-size:12.5px;}
   .rk-team small{display:none;}
 
@@ -1479,4 +1528,31 @@ body[data-mode="board"] .board{align-items:start;}
   .my-tbl td:nth-child(6){order:5;margin-left:auto;text-align:right;}
   .my-tbl td:nth-child(6)::before{content:'返 ';color:var(--ink-3);font-size:11px;font-family:var(--font-cn);font-weight:400;}
   .my-tbl td .flag{width:20px;height:14px;vertical-align:-2px;}
+}
+
+/* ============================ 演练赛 · 手机端 ============================ */
+@media (max-width:760px){
+  .page-acts{flex-wrap:wrap;}
+  .pr-pick{grid-template-columns:1fr;gap:8px;}
+  .pr-vs-mini{padding:0;text-align:left;}
+  .pr-line{gap:6px;}
+  .pr-lab{width:100%;}
+  .pr-segs{min-width:0;flex:1 1 100%;}
+  .pr-score{width:52px;}
+  .pr-note{flex:1 1 100%;min-width:0;}
+  .pr-go{flex:1 1 100%;margin-left:0;}
+  .pr-row{grid-template-columns:minmax(0,1fr) 52px minmax(0,1fr) 36px 24px;gap:8px;padding:9px 14px;}
+  .pr-row .pr-note-t{display:none;}
+  .pr-adj-row{padding:9px 14px;}
+  .pr-tbl th:nth-child(5),.pr-tbl td:nth-child(5),
+  .pr-tbl th:nth-child(6),.pr-tbl td:nth-child(6){display:none;}
+  .pr-tbl td{padding:8px 10px;}
+  .pr-tbl th{padding:8px 10px;}
+  .pr-tbl th:first-child,.pr-tbl td:first-child{padding-left:14px;}
+}
+
+/* 管理员导航多了「演练赛」，1025–1180 这一档顶栏会挤到换行，干脆整体换到第二行 */
+@media (max-width:1180px){
+  .topbar{flex-wrap:wrap;height:auto;padding:12px 18px;gap:12px;}
+  .nav{order:3;width:100%;overflow-x:auto;}
 }

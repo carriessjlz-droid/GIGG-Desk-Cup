@@ -19,7 +19,8 @@ const App = (function () {
 
   let view = 'board';
   const ui = { market: null, bettorId: null, settleId: null, simA: null, simB: null, simFormat: 3,
-    champTeam: null, champQuote: null, champBettor: null };
+    champTeam: null, champQuote: null, champBettor: null,
+    prA: null, prB: null, prFmt: 3, prX: '', prY: '', prNote: '' };
   let bellFired = {};
   let lastSecond = -1;
   /* 开盘提示：谁按了「开始下注」，所有客户端弹一次「下注已开始」 */
@@ -686,10 +687,18 @@ const App = (function () {
     }
     const simDefs = MARKETS[ui.simFormat] || [];
 
+    /* 有没有人用过演练赛：初始战力不全等于 1500 就说明用过 */
+    const practiceCount = (Store.state.practice || []).length;
+    const baseSpread = teams.some(t => Math.round((t.baseRating == null ? 1500 : t.baseRating)) !== 1500);
+    const leadNote = practiceCount
+      ? `初始战力来自 ${practiceCount} 场演练赛`
+      : (baseSpread ? '初始战力含手动调整' : '初始战力均为 1500');
+
     return `<div class="page">
       <div class="page-head">
-        <div><h1>战力榜</h1><p>初始战力均为 1500 · 仅以场上赛果与局分作为数据源</p></div>
+        <div><h1>战力榜</h1><p>${leadNote} · 仅以场上赛果与局分作为数据源</p></div>
         <div class="page-acts">
+          ${IS_ADMIN ? '<button class="btn ghost" data-act="goto" data-view="practice">演练赛</button>' : ''}
           <button class="btn ghost" data-act="goto" data-view="board">回到盘口</button>
         </div>
       </div>
@@ -705,15 +714,17 @@ const App = (function () {
         <section class="card">
           <div class="sec-h"><span class="t">排名</span><span class="sec-r">战力 / 战绩 / 筹码</span></div>
           <div class="rank-list">
-            <div class="rank-head"><span>#</span><span>球队</span><span>战力</span><span>走势</span><span>战绩</span><span>局分</span><span>筹码</span></div>
+            <div class="rank-head"><span>#</span><span>球队</span><span>战力</span><span>初始</span><span>走势</span><span>战绩</span><span>局分</span><span>筹码</span></div>
             ${teams.map((t, i) => {
       const st = Store.stats(t.id);
       const out = Store.eliminated(t.id);
       const w = Math.max(6, ((t.rating - min) / span) * 100);
+      const base = t.baseRating == null ? 1500 : t.baseRating;
       return `<div class="rank-row ${i < 3 ? 'top' + (i + 1) : ''}">
                 <span class="rk">${i + 1}</span>
                 <span class="rk-team">${flag(t)}<b>${esc(t.name)}</b><small>${esc(t.country)}</small>${out ? '<em class="tag tag-out">淘汰</em>' : ''}</span>
                 <span class="rk-rate">${fmtInt(t.rating)}</span>
+                <span class="rk-base">${fmtInt(base)}</span>
                 <span class="rk-bar"><i style="width:${w}%"></i></span>
                 <span class="rk-rec">${st.wins}<i>-</i>${st.losses}</span>
                 <span class="rk-games">${st.gamesFor}:${st.gamesAgainst}</span>
@@ -753,6 +764,152 @@ const App = (function () {
     }).join('')}
           </div>` : '<div class="pad muted">选择两支不同球队查看盘口</div>'}
         </section>
+      </div>
+    </div>`;
+  }
+
+  /* ============================================================
+   * 演练赛（练习赛）→ 初始战力
+   * ------------------------------------------------------------
+   * 演练赛不产生正式赛果、不影响积分；只用来推算「初始战力」。
+   * 每次增删赛果都从 1500 起全量重算，所以不留累计误差。
+   * ============================================================ */
+  function renderPractice() {
+    const roster = Store.state.teams.slice().sort((a, b) => (a.sort || 0) - (b.sort || 0));
+    const list = Store.practiceList().sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    const adjAll = Store.state.practiceAdjustments || [];
+    const adjList = adjAll.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    const rows = Store.state.teams.map(t => ({
+      t,
+      base: Store.baseOf(t.id),
+      st: Store.practiceStats(t.id),
+      adj: adjAll.filter(a => a.teamId === t.id).reduce((s, a) => s + (a.delta || 0), 0)
+    })).sort((x, y) => y.base - x.base || x.t.name.localeCompare(y.t.name));
+    const maxB = rows.length ? Math.max(...rows.map(r => r.base)) : 1500;
+    const minB = rows.length ? Math.min(...rows.map(r => r.base)) : 1500;
+    const players = rows.filter(r => r.st.played > 0).length;
+    const hasResult = Store.state.matches.some(m => m.result);
+    const k = Store.state.settings.k || 32;
+    const coef = (Engine.PRACTICE_COEF == null ? 0.12 : Engine.PRACTICE_COEF);
+
+    const fa = ui.prA || (roster[0] && roster[0].id);
+    const fb = ui.prB || (roster[1] && roster[1].id) || (roster[0] && roster[0].id);
+    const opts = sel => roster.map(t =>
+      `<option value="${t.id}"${sel === t.id ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
+
+    return `<div class="page">
+      <div class="page-head">
+        <div><h1>演练赛</h1>
+          <p>练习赛成绩只用于推算「初始战力」· 不影响积分与正式赛果 · 模型 K=${fmtInt(k)}、局分差系数 ${coef}</p></div>
+        <div class="page-acts">
+          <button class="btn ghost" data-act="practice-export">导出 CSV</button>
+          <button class="btn ghost" data-act="practice-import">导入赛果</button>
+          <button class="btn ghost" data-act="practice-export-json">备份 JSON</button>
+          <button class="btn ghost" data-act="goto" data-view="power">战力榜</button>
+        </div>
+      </div>
+
+      <div class="stat-grid four">
+        <div class="stat"><span>已录场次</span><b>${list.length}</b></div>
+        <div class="stat"><span>参与人数</span><b>${players}<i>/${rows.length}</i></b></div>
+        <div class="stat"><span>初始战力跨度</span><b class="gold">${fmtInt(Math.round(maxB - minB))}</b></div>
+        <div class="stat"><span>最高初始战力</span><b>${fmtInt(maxB)}</b></div>
+      </div>
+
+      <div class="two-col wide-left">
+        <div class="col-stack">
+          <section class="card">
+            <div class="sec-h"><span class="t">记录一场演练赛</span><span class="hint">比分须符合赛制（BO3 必须有一方到 2）</span></div>
+            <div class="pr-form">
+              <div class="pr-pick">
+                <label class="pr-side"><span>选手 A</span><select class="inp" data-pr="a">${opts(fa)}</select></label>
+                <span class="pr-vs-mini">VS</span>
+                <label class="pr-side"><span>选手 B</span><select class="inp" data-pr="b">${opts(fb)}</select></label>
+              </div>
+              <div class="pr-line">
+                <span class="pr-lab">赛制</span>
+                <div class="pr-segs">${[1, 3, 5].map(f =>
+      `<button class="seg${ui.prFmt === f ? ' on' : ''}" data-act="pr-format" data-format="${f}">${FORMAT_LABEL[f]}</button>`).join('')}</div>
+              </div>
+              <div class="pr-line">
+                <span class="pr-lab">比分</span>
+                <input class="inp pr-score" type="number" min="0" max="5" inputmode="numeric" data-pr="x" placeholder="–" value="${esc(ui.prX)}">
+                <span class="pr-colon">:</span>
+                <input class="inp pr-score" type="number" min="0" max="5" inputmode="numeric" data-pr="y" placeholder="–" value="${esc(ui.prY)}">
+                <input class="inp pr-note" type="text" maxlength="40" data-pr="note" placeholder="备注（可空）" value="${esc(ui.prNote)}">
+                <button class="btn primary pr-go" data-act="practice-add">记 录</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="sec-h"><span class="t">赛果</span><span class="hint">删中间一条也会全部重算</span><span class="sec-r">${list.length} 场</span></div>
+            ${list.length ? `<div class="pr-list">${list.map(p => {
+      const A = Store.team(p.a), B = Store.team(p.b);
+      const winA = p.result.a > p.result.b;
+      return `<div class="pr-row">
+                  <span class="pr-nm${winA ? ' w' : ''}">${A ? esc(A.name) : '—'}</span>
+                  <span class="pr-sc"><b>${p.result.a}</b><i>:</i><b>${p.result.b}</b></span>
+                  <span class="pr-nm${winA ? '' : ' w'}">${B ? esc(B.name) : '—'}</span>
+                  <span class="pr-tag">BO${p.format}</span>
+                  ${p.note ? `<span class="pr-note-t">${esc(p.note)}</span>` : ''}
+                  <button class="pr-del" data-act="practice-del" data-id="${p.id}" title="删除这条">✕</button>
+                </div>`;
+    }).join('')}</div>` : `<div class="pad">${UI.emptyState('还没有演练赛记录', '在上方选两位选手、填好比分即可录入')}</div>`}
+          </section>
+        </div>
+
+        <div class="col-stack">
+          <section class="card">
+            <div class="sec-h"><span class="t">初始战力</span><span class="hint">演练赛推算 + 手动调整</span><span class="sec-r">基准 1500</span></div>
+            <div class="table-wrap"><table class="tbl pr-tbl">
+              <thead><tr><th>#</th><th>选手</th><th class="num">初始战力</th><th class="num">较 1500</th><th class="mid">练习赛</th><th class="num">手动</th><th></th></tr></thead>
+              <tbody>${rows.map((r, i) => {
+      const d = Math.round(r.base - 1500);
+      return `<tr>
+                  <td class="muted">${i + 1}</td>
+                  <td class="pr-who">${flag(r.t)}${esc(r.t.name)}</td>
+                  <td class="num strong">${fmtInt(r.base)}</td>
+                  <td class="num ${d > 0 ? 'pos' : d < 0 ? 'neg' : 'muted'}">${d ? (d > 0 ? '+' : '') + d : '—'}</td>
+                  <td class="mid muted">${r.st.played ? `${r.st.wins}-${r.st.losses}` : '—'}</td>
+                  <td class="num muted">${r.adj ? (r.adj > 0 ? '+' : '') + r.adj : '—'}</td>
+                  <td class="mid"><button class="btn tiny ghost" data-act="practice-adjust" data-team="${r.t.id}">调整</button></td>
+                </tr>`;
+    }).join('')}</tbody>
+            </table></div>
+          </section>
+
+          <section class="card">
+            <div class="sec-h"><span class="t">操作</span></div>
+            <div class="set-list">
+              <div class="set-row">
+                <div class="set-info"><b>应用到正式赛</b><small>${hasResult ? '正式赛已有赛果，先清空赛果才能应用' : '开赛前用一次，把每个人的战力设成上表的初始战力'}</small></div>
+                <div class="set-ctl"><button class="btn primary sm" data-act="practice-apply" ${hasResult ? 'disabled' : ''}>应用</button></div>
+              </div>
+              <div class="set-row">
+                <div class="set-info"><b>清空演练赛</b><small>删掉全部练习赛果，初始战力回到只剩手动调整的值</small></div>
+                <div class="set-ctl"><button class="btn danger sm" data-act="practice-clear">清空</button></div>
+              </div>
+              <div class="set-row">
+                <div class="set-info"><b>全部重置为 1500</b><small>清空演练赛与手动调整${hasResult ? '；正式赛已有赛果，当前战力不动' : '，并把当前战力也设回 1500'}</small></div>
+                <div class="set-ctl"><button class="btn danger sm" data-act="practice-reset">重置</button></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="sec-h"><span class="t">手动调整</span><span class="hint">叠加在演练赛结果之上，可撤销</span><span class="sec-r">${adjList.length} 条</span></div>
+            ${adjList.length ? `<div class="pr-adj-list">${adjList.map(a => {
+      const t = Store.team(a.teamId);
+      return `<div class="pr-adj-row">
+                  <span class="pr-adj-nm">${t ? esc(t.name) : '—'}</span>
+                  <b class="${a.delta > 0 ? 'pos' : 'neg'}">${a.delta > 0 ? '+' : ''}${a.delta}</b>
+                  <small>${esc(a.note || '')}</small>
+                  <button class="pr-del" data-act="pr-del-adjust" data-id="${a.id}" title="撤销">✕</button>
+                </div>`;
+    }).join('')}</div>` : `<div class="pad">${UI.emptyState('还没有手动调整', '点上方任意一行的「调整」可以微调初始战力')}</div>`}
+          </section>
+        </div>
       </div>
     </div>`;
   }
@@ -921,6 +1078,209 @@ const App = (function () {
   }
 
   /* ============================================================
+   * 演练赛：录入 / 调整 / 导入导出
+   * ============================================================ */
+  const PR_COLS = ['选手A', '选手B', '赛制', '比分A', '比分B', '备注'];
+
+  function csvCell(v) {
+    const s = v == null ? '' : String(v);
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  }
+
+  function saveText(name, text, mime) {
+    const url = URL.createObjectURL(new Blob(['\ufeff' + text], { type: mime || 'text/plain;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  function exportPractice(kind) {
+    const list = Store.practiceList().sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    if (!list.length) return UI.toast('还没有演练赛记录', 'error');
+    const stamp = new Date().toISOString().slice(0, 10);
+
+    if (kind === 'json') {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        model: { k: Store.state.settings.k || 32, coef: Engine.PRACTICE_COEF },
+        matches: list.map(p => ({
+          a: Store.teamName(p.a), b: Store.teamName(p.b),
+          format: p.format, scoreA: p.result.a, scoreB: p.result.b, note: p.note || ''
+        })),
+        adjustments: (Store.state.practiceAdjustments || []).map(a => ({
+          team: Store.teamName(a.teamId), delta: a.delta, note: a.note || ''
+        })),
+        base: Store.state.teams.map(t => ({ team: t.name, base: Store.baseOf(t.id) }))
+      };
+      return saveText(`practice-${stamp}.json`, JSON.stringify(payload, null, 2), 'application/json');
+    }
+
+    const body = list.map(p => [
+      Store.teamName(p.a), Store.teamName(p.b), 'BO' + p.format,
+      p.result.a, p.result.b, p.note || ''
+    ]);
+    const text = [PR_COLS, ...body].map(r => r.map(csvCell).join(',')).join('\n');
+    saveText(`practice-${stamp}.csv`, text, 'text/csv;charset=utf-8');
+    UI.toast(`已导出 ${list.length} 场演练赛，可改完再用「导入 CSV」贴回来`, 'ok');
+  }
+
+  function parsePracticeCsv(text) {
+    const out = [];
+    String(text || '').replace(/^\ufeff/, '').split(/\r?\n/).forEach(line => {
+      const s = line.trim();
+      if (!s) return;
+      const c = s.split(',').map(x => x.trim().replace(/^"(.*)"$/, '$1'));
+      if (c.length < 5) return;
+      const x = Number(c[3]), y = Number(c[4]);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;   // 表头 / 空行自动跳过
+      const fmt = Number(String(c[2]).replace(/[^\d]/g, '')) || 3;
+      out.push({
+        a: c[0], b: c[1], format: [1, 3, 5].includes(fmt) ? fmt : 3,
+        scoreA: x, scoreB: y, note: c[5] || ''
+      });
+    });
+    return out;
+  }
+
+  function importPractice() {
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = '.csv,.json,text/csv,application/json';
+    inp.addEventListener('change', async () => {
+      const f = inp.files && inp.files[0];
+      if (!f) return;
+      let text = '';
+      try { text = await f.text(); } catch { text = ''; }
+
+      let rows = [];
+      /* .json 是「备份 JSON」导出的文件，直接读 matches 数组 */
+      if (/\.json$/i.test(f.name) || /^\s*[\{\[]/.test(text)) {
+        try {
+          const data = JSON.parse(text);
+          const arr = Array.isArray(data) ? data : (data.matches || []);
+          rows = arr.map(r => ({
+            a: r.a, b: r.b,
+            format: [1, 3, 5].includes(Number(r.format)) ? Number(r.format) : 3,
+            scoreA: Number(r.scoreA), scoreB: Number(r.scoreB), note: r.note || ''
+          })).filter(r => r.a && r.b && Number.isFinite(r.scoreA) && Number.isFinite(r.scoreB));
+        } catch { rows = []; }
+      } else {
+        rows = parsePracticeCsv(text);
+      }
+
+      if (!rows.length) {
+        return UI.toast('没有识别到有效行。CSV 格式：选手A,选手B,赛制,比分A,比分B,备注', 'error');
+      }
+      const okGo = await UI.confirmDialog({
+        title: '导入演练赛',
+        text: `识别到 ${rows.length} 场。导入是「追加」，不会覆盖已有记录；人名对不上的行会被跳过。继续？`,
+        ok: '导入'
+      });
+      if (!okGo) return;
+      const n = await Store.importPractice(rows);
+      UI.toast(n ? `已导入 ${n} 场演练赛` : '没有一行能识别，请检查人名与比分', n ? 'ok' : 'error');
+    });
+    inp.click();
+  }
+
+  async function openPracticeAdjust(teamId) {
+    const t = Store.team(teamId);
+    if (!t) return;
+    const base = Store.baseOf(teamId);
+    const st = Store.practiceStats(teamId);
+
+    const body = `<div class="adj-modal">
+      <div class="am-head">
+        ${flag(t)}
+        <div><b>${esc(t.name)}</b><small>演练赛 ${st.wins}-${st.losses} · 当前初始战力 ${fmtInt(base)}</small></div>
+      </div>
+      <div class="field">
+        <label>调整分数</label>
+        <div class="amount-row">
+          <input id="padj-delta" type="number" step="1" inputmode="numeric" placeholder="正数加，负数扣">
+          <span class="unit">分</span>
+        </div>
+        <div class="quick-row">
+          ${[10, 20, 50, -10, -50].map(v => `<button type="button" class="q" data-padj="${v}">${v > 0 ? '+' : ''}${v}</button>`).join('')}
+        </div>
+      </div>
+      <div class="field">
+        <label>备注</label>
+        <input id="padj-note" class="inp" type="text" maxlength="40" placeholder="如：状态好 / 迟到扣分 / 手生">
+      </div>
+      <p class="am-tip">手动调整叠加在演练赛算出的结果之上，随时可以在列表里撤销。</p>
+    </div>`;
+
+    UI.openModal({
+      title: '调整初始战力',
+      size: 'sm',
+      body,
+      footer: `<button class="btn ghost" data-x="cancel">取消</button>
+               <button class="btn primary" data-x="ok">确认调整</button>`,
+      onMount(wrap, close) {
+        const inp = wrap.querySelector('#padj-delta');
+        const note = wrap.querySelector('#padj-note');
+        wrap.querySelectorAll('[data-padj]').forEach(b => b.addEventListener('click', () => {
+          const cur = Number(inp.value) || 0;
+          const add = Number(b.dataset.padj);
+          inp.value = cur === 0 ? add : (cur + add);
+          inp.focus();
+        }));
+        let sent = false;
+        const submit = async () => {
+          if (sent) return;
+          sent = true;
+          const r = await Store.adjustBase(teamId, inp.value, note.value.trim());
+          sent = false;
+          if (!r.ok) return UI.toast(r.msg, 'error');
+          close();
+          UI.toast(r.msg, 'ok');
+        };
+        wrap.querySelector('[data-x="ok"]').addEventListener('click', submit);
+        wrap.querySelector('[data-x="cancel"]').addEventListener('click', close);
+        inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+        note.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+        setTimeout(() => inp.focus(), 40);
+      }
+    });
+  }
+
+  /* 提交前先在本地校验：服务器还会再验一次，这里只是省一次往返 */
+  function submitPractice() {
+    const a = ui.prA, b = ui.prB;
+    if (!a || !b) return UI.toast('请选择两位选手', 'error');
+    if (a === b) return UI.toast('两位选手不能相同', 'error');
+    const need = ui.prFmt === 1 ? 1 : ui.prFmt === 5 ? 3 : 2;
+    const x = Number(ui.prX), y = Number(ui.prY);
+    if (!Number.isFinite(x) || !Number.isFinite(y) || ui.prX === '' || ui.prY === '') {
+      return UI.toast('请填写比分', 'error');
+    }
+    const hi = Math.max(x, y), lo = Math.min(x, y);
+    if (hi !== need || lo >= need) {
+      return UI.toast(`${FORMAT_LABEL[ui.prFmt]} 的终局比分必须是 ${need}:0 ~ ${need}:${need - 1}`, 'error');
+    }
+    return Store.addPractice(a, b, ui.prFmt, x, y, (ui.prNote || '').trim()).then(r => {
+      UI.toast(r.msg, r.ok ? 'ok' : 'error');
+      if (r.ok) {
+        ui.prX = ''; ui.prY = ''; ui.prNote = '';
+        render();
+      }
+      return r;
+    });
+  }
+
+  function writePr(el) {
+    const k = el.dataset.pr;
+    if (k === 'a') ui.prA = el.value;
+    else if (k === 'b') ui.prB = el.value;
+    else if (k === 'x') ui.prX = el.value;
+    else if (k === 'y') ui.prY = el.value;
+    else if (k === 'note') ui.prNote = el.value;
+  }
+
+  /* ============================================================
    * 我的账户（玩家视角：余额 · 累计投注 · 净输赢 · 全部注单）
    * ============================================================ */
   function renderMine() {
@@ -1059,8 +1419,16 @@ const App = (function () {
               <div class="set-ctl"><button class="btn ghost sm" data-act="export">导出</button></div>
             </div>
             <div class="set-row">
-              <div class="set-info"><b>清空对战阵容</b><small>把全部 19 场的对阵与赛果清掉，方便重新抽签或重新导入；当场注单一并作废，战力与积分保留</small></div>
+              <div class="set-info"><b>清空对战阵容</b><small>把全部 19 场的对阵与赛果清掉，方便重新抽签或重新导入；当场注单一并作废，战力回到初始战力，积分保留</small></div>
               <div class="set-ctl"><button class="btn danger sm" data-act="clear-sides">清空</button></div>
+            </div>
+            <div class="set-row">
+              <div class="set-info"><b>演练赛管理</b><small>录入练习赛成绩推算初始战力，可导出 / 导入 CSV</small></div>
+              <div class="set-ctl"><button class="btn ghost sm" data-act="goto" data-view="practice">打开</button></div>
+            </div>
+            <div class="set-row">
+              <div class="set-info"><b>重置所有初始战力</b><small>清空演练赛与手动调整，全员回到 1500；正式赛已有赛果时只改初始战力，不动当前战力</small></div>
+              <div class="set-ctl"><button class="btn danger sm" data-act="practice-reset">重置</button></div>
             </div>
             <div class="set-row">
               <div class="set-info"><b>清空赛事与注单</b><small>保留设置、账号与对战阵容</small></div>
@@ -1078,10 +1446,11 @@ const App = (function () {
 
           <div class="sec-h"><span class="t">算法说明</span></div>
           <div class="algo-note">
-            <p><b>战力</b>：每队初始 1500。赛后按 Elo 更新：Δ = K·(结果 − 预期)，K 随赛制加权（一球定胜 ×0.75，BO3 ×1，BO5 ×1.25）并乘以局分差系数（1 + 0.12×(净胜局−1)）。</p>
+            <p><b>战力</b>：每队初始 1500（可由演练赛生成初始战力）。赛后按 Elo 更新：Δ = K·(结果 − 预期)，K 随赛制加权（一球定胜 ×0.75，BO3 ×1，BO5 ×1.25）并乘以局分差系数（1 + 1.2×(净胜局−1)）。</p>
             <p><b>单局胜率</b>：p = 1 / (1 + 10^((对手战力−我方战力)/400))。</p>
             <p><b>系列赛</b>：由 p 按二项分布累加，BO3 = p²(3−2p)，BO5 = p³(1+3q+6q²)。比分盘、总盘数使用同一 p 的终局比分概率。</p>
             <p><b>赔率</b>：公平赔率 = 1/命中概率，舍去零头只留一位小数（1:5.68 → 1:5.6，永远不向上取），无抽水；下注金额须为 10 的倍数，下注 20 于 1:2.5，命中返还 50。</p>
+            <p><b>初始战力</b>：由演练赛成绩推导，同样使用 K=32 的 Elo，但局分差系数取 0.12（更保守，避免练习赛把起点顶得太高）；每次增删演练赛赛果都会从 1500 起全量重算。</p>
           </div>
         </section>
       </div>
@@ -1092,7 +1461,7 @@ const App = (function () {
    * 渲染入口
    * ============================================================ */
   const VIEWS = { board: renderBoard, fixtures: renderFixtures, settle: renderSettle, points: renderPoints,
-    power: renderPower, mine: renderMine, settings: renderSettings };
+    power: renderPower, practice: renderPractice, mine: renderMine, settings: renderSettings };
 
   /* 轮询每 2.5 秒会整块重绘，必须把正在输入的金额接回去，否则手一抖就清空了 */
   const AMOUNT_SEL = '.bb-form input[name="amount"]';
@@ -1105,6 +1474,8 @@ const App = (function () {
     const vA = a0 ? a0.value : '';
     const vC = c0 ? c0.value : '';
     const focusName = document.activeElement && document.activeElement.name;
+    const prFocus = document.activeElement && document.activeElement.dataset
+      ? document.activeElement.dataset.pr : null;
 
     const html = (VIEWS[view] || renderBoard)();
     root.innerHTML = html;
@@ -1115,6 +1486,10 @@ const App = (function () {
     if (c1 && vC) c1.value = vC;
     if (focusName === 'amount' && a1 && !a1.disabled) a1.focus();
     if (focusName === 'champ-amount' && c1 && !c1.disabled) c1.focus();
+    if (prFocus) {
+      const p1 = document.querySelector(`[data-pr="${prFocus}"]`);
+      if (p1 && !p1.disabled) p1.focus();
+    }
 
     document.querySelectorAll('#nav button').forEach(b => {
       b.classList.toggle('active', b.dataset.view === view);
@@ -1664,7 +2039,9 @@ const App = (function () {
   const ADMIN_ONLY = new Set([
     'pick-side', 'set-active', 'start', 'pause', 'add30', 'lock', 'reopen',
     'reset-match', 'open-result', 'adjust', 'adjust-any', 'del-adjust', 'del-bet',
-    'del-futures', 'bulk', 'reset-all', 'clear-sides', 'reset-pwd', 'step-match', 'next-stage'
+    'del-futures', 'bulk', 'reset-all', 'clear-sides', 'reset-pwd', 'step-match', 'next-stage',
+    'pr-format', 'practice-add', 'practice-del', 'practice-clear', 'practice-adjust',
+    'pr-del-adjust', 'practice-export', 'practice-import', 'practice-apply', 'practice-reset'
   ]);
 
   function bind() {
@@ -1729,6 +2106,50 @@ const App = (function () {
         case 'export-csv': exportCsv(m); break;
         case 'sim-pick': await pickSim(el.dataset.side); break;
         case 'sim-format': ui.simFormat = +el.dataset.format; render(); break;
+        case 'pr-format': ui.prFmt = +el.dataset.format; render(); break;
+        case 'practice-add': await submitPractice(); break;
+        case 'practice-del': {
+          const okDel = await UI.confirmDialog({
+            title: '删除这条演练赛',
+            text: '删掉后初始战力会立刻从 1500 起重新推算一遍。',
+            ok: '删除'
+          });
+          if (!okDel) break;
+          const r = await Store.deletePractice(el.dataset.id);
+          UI.toast(r.msg, r.ok ? 'ok' : 'error');
+          break;
+        }
+        case 'practice-adjust': await openPracticeAdjust(el.dataset.team); break;
+        case 'pr-del-adjust': {
+          const r = await Store.deleteBaseAdjust(el.dataset.id);
+          UI.toast(r.msg, r.ok ? 'ok' : 'error');
+          break;
+        }
+        case 'practice-export': exportPractice('csv'); break;
+        case 'practice-export-json': exportPractice('json'); break;
+        case 'practice-import': importPractice(); break;
+        case 'practice-apply': {
+          const okApply = await UI.confirmDialog({
+            title: '应用初始战力',
+            text: '会把每个人的正式赛战力改成上表的初始战力。这一步只该在开赛前做，应用后无法自动撤回。',
+            ok: '应用'
+          });
+          if (!okApply) break;
+          const r = await Store.applyBase();
+          UI.toast(r.msg, r.ok ? 'ok' : 'error');
+          break;
+        }
+        case 'practice-reset': {
+          const okReset = await UI.confirmDialog({
+            title: '全部重置为 1500',
+            text: '会清空所有演练赛果与手动调整。若正式赛还没有赛果，当前战力也会一并设回 1500。',
+            ok: '重置'
+          });
+          if (!okReset) break;
+          const r = await Store.resetBase();
+          UI.toast(r.msg, r.ok ? 'ok' : 'error');
+          break;
+        }
         case 'step-match': await stepMatch(+el.dataset.dir); break;
         case 'next-stage': {
           const left = Number(el.dataset.left) || 0;
@@ -1776,6 +2197,7 @@ const App = (function () {
     /* 数字 / 开关设置 */
     document.addEventListener('change', async e => {
       const el = e.target;
+      if (el.dataset && el.dataset.pr) { writePr(el); return; }
       if (el.dataset && el.dataset.act === 'duration') {
         await Store.setDuration(el.dataset.match, +el.value);
         render();
@@ -1792,6 +2214,12 @@ const App = (function () {
         if (key === 'minOdds' || key === 'showProb' || key === 'countdown') render();
         return;
       }
+    });
+
+    /* 演练赛表单：边打边存进 ui，轮询整块重绘时不会把已填的内容冲掉 */
+    document.addEventListener('input', e => {
+      const el = e.target;
+      if (el.dataset && el.dataset.pr) writePr(el);
     });
 
     /* 快捷键 */
@@ -2056,7 +2484,7 @@ const App = (function () {
    * 启动
    * ============================================================ */
   const NAV = {
-    admin: [['board', '盘口'], ['settle', '结算中心'], ['fixtures', '赛程'], ['points', '积分榜'], ['power', '战力榜'], ['settings', '设置']],
+    admin: [['board', '盘口'], ['settle', '结算中心'], ['fixtures', '赛程'], ['points', '积分榜'], ['power', '战力榜'], ['practice', '演练赛'], ['settings', '设置']],
     player: [['board', '盘口'], ['mine', '我的账户'], ['settle', '结算中心'], ['fixtures', '赛程'], ['points', '积分榜'], ['power', '战力榜']],
     board: [['board', '盘口'], ['fixtures', '赛程'], ['points', '积分榜'], ['power', '战力榜']]
   };

@@ -30,7 +30,7 @@ create table if not exists public.matches (
   a            text references public.players(id),
   b            text references public.players(id),
   status       text not null default 'idle' check (status in ('idle', 'betting', 'locked', 'done')),
-  duration     int  not null default 120,    -- 倒计时秒数
+  duration     int  not null default 30,     -- 倒计时秒数
   remain_sec   int,                          -- 暂停时冻结的剩余秒数（null = 跟随 duration）
   locks_at     timestamptz,                  -- 服务器封盘时刻（权威，下注时校验）
   result_a     int,
@@ -75,7 +75,7 @@ create table if not exists public.adjustments (
 -- ---------- 全局设置（只有一行） ----------
 create table if not exists public.settings (
   id             int primary key default 1 check (id = 1),
-  countdown      int     not null default 120,
+  countdown      int     not null default 30,
   min_odds       numeric not null default 1,
   k              int     not null default 32,
   initial_chips  int     not null default 1000,

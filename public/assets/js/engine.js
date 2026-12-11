@@ -131,18 +131,22 @@ const Engine = (function () {
 
   /* ---------- 战力更新 ---------- */
   const FORMAT_K = { 1: 0.75, 3: 1, 5: 1.25 };
+  /* 局分差系数：正式赛 1.2，演练赛 0.12（与服务端一致） */
+  const MARGIN_COEF = 1.2;
+  const PRACTICE_COEF = 0.12;
 
   /**
    * 计算一场比赛结束后的战力变化（不修改入参）
    * @returns {{delta:number, ratingA:number, ratingB:number, expectA:number}}
    */
-  function ratingUpdate(ratingA, ratingB, format, a, b, k) {
+  function ratingUpdate(ratingA, ratingB, format, a, b, k, coef) {
     const need = format === 1 ? 1 : format === 3 ? 2 : 3;
     const p = pGame(ratingA, ratingB);
     const expectA = seriesWin(p, need);
     const scoreA = a > b ? 1 : 0;
     const margin = Math.abs(a - b);
-    const kEff = (Number(k) || 32) * (FORMAT_K[format] || 1) * (1 + 0.12 * (margin - 1));
+    const c = coef == null ? MARGIN_COEF : Number(coef);
+    const kEff = (Number(k) || 32) * (FORMAT_K[format] || 1) * (1 + c * (margin - 1));
     const delta = kEff * (scoreA - expectA);
     return {
       delta,
@@ -150,6 +154,23 @@ const Engine = (function () {
       ratingB: ratingB - delta,
       expectA
     };
+  }
+
+  /** 演练赛 → 初始战力：从 1500 起按顺序全量重算，再叠加手动调整 */
+  function baseRatings(teamIds, practice, adjustments, k) {
+    const out = {};
+    (teamIds || []).forEach(id => { out[id] = BASE_RATING; });
+    (practice || []).forEach(p => {
+      if (!p || !p.a || !p.b || !p.result) return;
+      if (out[p.a] == null || out[p.b] == null) return;
+      const u = ratingUpdate(out[p.a], out[p.b], p.format || 3, p.result.a, p.result.b, k, PRACTICE_COEF);
+      out[p.a] = u.ratingA;
+      out[p.b] = u.ratingB;
+    });
+    (adjustments || []).forEach(a => {
+      if (out[a.teamId] != null) out[a.teamId] += Number(a.delta) || 0;
+    });
+    return out;
   }
 
   /** 反向撤销一场比赛的战力影响 */
@@ -202,8 +223,9 @@ const Engine = (function () {
 
   return {
     BASE_RATING, SCALE, STAGE_BONUS, stageBonus,
+    MARGIN_COEF, PRACTICE_COEF,
     comb, pGame, seriesWin, scoreProb, outcomes, marketHits, winningMarkets,
     marketProb, toOdds, board, payoutRatio,
-    ratingUpdate, undoRating, settle
+    ratingUpdate, undoRating, baseRatings, settle
   };
 })();
