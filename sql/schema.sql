@@ -8,9 +8,9 @@
 --   · 赔率不落库，每次现算（同一套 engine.js），避免赛果变更后赔率表过期
 -- ============================================================
 
--- ---------- 参赛者（22 人 + 管理员） ----------
+-- ---------- 参赛者（20 人 + 管理员） ----------
 create table if not exists public.players (
-  id          text primary key,              -- 'T01'…'T22'
+  id          text primary key,              -- 'T01'…'T22'（T13 / T16 已退出，编号不复用）
   name        text not null,
   country     text not null,
   flag        text not null,                 -- 国旗文件名，如 'eg' / 'gb-eng'
@@ -22,9 +22,9 @@ create table if not exists public.players (
   created_at  timestamptz not null default now()
 );
 
--- ---------- 21 场比赛 ----------
+-- ---------- 19 场比赛 ----------
 create table if not exists public.matches (
-  id           text primary key,             -- 'S1'…'S21'
+  id           text primary key,             -- 'S1'…'S19'
   stage        text not null,                -- R1 / PLAY / QF / SF / F
   format       int  not null,                -- 1 / 3 / 5 局制
   a            text references public.players(id),

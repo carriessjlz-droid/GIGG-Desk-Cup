@@ -108,7 +108,7 @@ const App = (function () {
       : (!m.a || !m.b) ? '待设定对阵'
         : (m.status === 'done' ? '本场已结束' : '已封盘');
     const me = bettor ? `${flag(bettor)}<span class="pb-name">${esc(bettor.name)}</span><span class="pb-bal">余额 ${fmtInt(bal[bettor.id] || 0)}</span>`
-      : '<span class="pb-ph">点击选择</span><span class="pb-bal">22 人</span>';
+      : '<span class="pb-ph">点击选择</span><span class="pb-bal">' + (Store.state.teams.length || 0) + ' 人</span>';
     return `<div class="bet-bar">
       <div class="bb-head">
         <span class="t">下注台</span>
@@ -178,8 +178,8 @@ const App = (function () {
       const cls = st.settled ? (st.win ? 'is-win' : 'is-lose') : '';
       const pay = st.win ? Math.round(b.amount * b.odds) : 0;
       return `<div class="cl-row ${cls}" title="${esc(st.why)}">
-        <span class="cl-team">${bt ? flag(bt) : ''}${esc(bt ? bt.name : '—')}</span>
         <span class="cl-who">${esc(who ? who.name : '—')}</span>
+        <span class="cl-team">${bt ? flag(bt) : ''}${esc(bt ? bt.name : '—')}</span>
         <span class="cl-odds">1:${b.odds}</span>
         <span class="cl-amt">${fmtInt(b.amount)}</span>
         <span class="cl-tag">${st.tag}${pay ? ` +${fmtInt(pay)}` : ''}</span>
@@ -191,7 +191,7 @@ const App = (function () {
       ? `<button type="button" class="person-btn ${bettor ? '' : 'is-empty'}" data-act="champ-bettor" ${fs.finished ? 'disabled' : ''}>
            ${bettor
         ? `${flag(bettor)}<span class="pb-name">${esc(bettor.name)}</span><span class="pb-bal">${fmtInt(bal)}</span>`
-        : '<span class="pb-ph">点击选择</span><span class="pb-bal">22 人</span>'}
+        : '<span class="pb-ph">点击选择</span><span class="pb-bal">' + (Store.state.teams.length || 0) + ' 人</span>'}
          </button>`
       : `<div class="person-btn is-fixed">${bettor
         ? `${flag(bettor)}<span class="pb-name">${esc(bettor.name)}</span><span class="pb-bal">${fmtInt(bal)}</span>`
@@ -214,7 +214,7 @@ const App = (function () {
             <button type="button" class="person-btn ${t ? '' : 'is-empty'}" data-act="champ-pick">
               ${t
         ? `${flag(t)}<span class="pb-name">${esc(t.name)}</span><span class="pb-bal">${esc(t.country)}</span>`
-        : '<span class="pb-ph">选择队伍</span><span class="pb-bal">22 人</span>'}
+        : '<span class="pb-ph">选择队伍</span><span class="pb-bal">' + (Store.state.teams.length || 0) + ' 人</span>'}
             </button>
           </div>
           <div class="cf-cell cf-quote">
@@ -492,7 +492,7 @@ const App = (function () {
           <div class="sec-h">
             <span class="t">战力榜</span>
             <span class="hint">由场上赛果实时推算</span>
-            <span class="sec-r">TOP 8 / 22</span>
+            <span class="sec-r">TOP 8 / ${Store.state.teams.length}</span>
           </div>
           <div class="rs-grid">
             ${Store.state.teams.slice().sort((x, y) => y.rating - x.rating).slice(0, 8).map((t, i) => {
@@ -573,7 +573,7 @@ const App = (function () {
       <div class="page-head">
         <div>
           <h1>赛程与对阵</h1>
-          <p>21 场赛事 · 首轮 11 场 → 抢位 3 场 → 八强 4 场 → 半决赛 2 场 → 决赛 1 场${IS_ADMIN ? ' · 点左侧场次编号可切换当前场次' : ''}</p>
+          <p>19 场赛事 · 首轮 10 场 → 抢位 2 场 → 八强 4 场 → 半决赛 2 场 → 决赛 1 场${IS_ADMIN ? ' · 点左侧场次编号可切换当前场次' : ''}</p>
         </div>
         <div class="page-acts">
           ${IS_ADMIN ? '<button class="btn ghost" data-act="bulk">批量导入对阵</button>' : ''}
@@ -695,7 +695,7 @@ const App = (function () {
       </div>
 
       <div class="stat-grid four">
-        <div class="stat"><span>已完赛</span><b>${doneCount}<i>/21</i></b></div>
+        <div class="stat"><span>已完赛</span><b>${doneCount}<i>/${Store.state.matches.length}</i></b></div>
         <div class="stat"><span>最高战力</span><b class="gold">${fmtInt(max)}</b></div>
         <div class="stat"><span>累计注单</span><b>${totalBets}</b></div>
         <div class="stat"><span>流通筹码</span><b>${fmtInt(Object.values(bal).reduce((a, b) => a + b, 0))}</b></div>
@@ -1059,7 +1059,7 @@ const App = (function () {
               <div class="set-ctl"><button class="btn ghost sm" data-act="export">导出</button></div>
             </div>
             <div class="set-row">
-              <div class="set-info"><b>清空对战阵容</b><small>把 21 场的对阵与赛果清掉，方便重新抽签或重新导入；当场注单一并作废，战力与积分保留</small></div>
+              <div class="set-info"><b>清空对战阵容</b><small>把全部 19 场的对阵与赛果清掉，方便重新抽签或重新导入；当场注单一并作废，战力与积分保留</small></div>
               <div class="set-ctl"><button class="btn danger sm" data-act="clear-sides">清空</button></div>
             </div>
             <div class="set-row">
@@ -1272,7 +1272,7 @@ const App = (function () {
   }
 
   async function pickBettor() {
-    // 下注人任何时候都是 22 人全量可选（淘汰了也能下注），且不带国旗
+    // 下注人任何时候都是全名单可选（淘汰了也能下注），且不带国旗
     const id = await UI.pickTeam({ title: '选择下注人', aliveOnly: false, hideFlag: true });
     if (id) { ui.bettorId = id; render(); }
   }
@@ -1928,7 +1928,7 @@ const App = (function () {
   async function clearSides() {
     const ok = await UI.confirmDialog({
       title: '清空对战阵容',
-      text: '21 场的对阵与赛果会被清空，当场注单也一并作废（投注的积分会退回）。战力、积分调整、冠军盘和账号都保留。清完可以在「赛程」里重新选择对手或批量导入。',
+      text: '19 场的对阵与赛果会被清空，当场注单也一并作废（投注的积分会退回）。战力、积分调整、冠军盘和账号都保留。清完可以在「赛程」里重新选择对手或批量导入。',
       danger: true, ok: '清空阵容'
     });
     if (!ok) return;

@@ -16,11 +16,11 @@ export const BET_STEP = 10;
 
 /* ---------- 赛段 ---------- */
 export const STAGES = {
-  R1: { key: 'R1', label: '淘汰赛 · 首轮', short: '首轮', tag: 'S1–S11', format: 3, desc: '三局两胜 · 败者淘汰' },
-  PLAY: { key: 'PLAY', label: '抢位赛', short: '抢位', tag: 'S12–S14', format: 1, desc: '一球定胜负 · 6 席 3 场' },
-  QF: { key: 'QF', label: '八强赛', short: '八强', tag: 'S15–S18', format: 5, desc: '五局三胜 · 败者淘汰' },
-  SF: { key: 'SF', label: '半决赛', short: '四强', tag: 'S19–S20', format: 5, desc: '五局三胜 · 败者淘汰' },
-  F: { key: 'F', label: '决赛', short: '决赛', tag: 'S21', format: 5, desc: '五局三胜 · 无三四名决赛' }
+  R1: { key: 'R1', label: '淘汰赛 · 首轮', short: '首轮', tag: 'S1–S10', format: 3, desc: '三局两胜 · 败者淘汰' },
+  PLAY: { key: 'PLAY', label: '抢位赛', short: '抢位', tag: 'S11–S12', format: 1, desc: '一球定胜负 · 4 席 2 场' },
+  QF: { key: 'QF', label: '八强赛', short: '八强', tag: 'S13–S16', format: 5, desc: '五局三胜 · 败者淘汰' },
+  SF: { key: 'SF', label: '半决赛', short: '四强', tag: 'S17–S18', format: 5, desc: '五局三胜 · 败者淘汰' },
+  F: { key: 'F', label: '决赛', short: '决赛', tag: 'S19', format: 5, desc: '五局三胜 · 无三四名决赛' }
 };
 export const STAGE_ORDER = ['R1', 'PLAY', 'QF', 'SF', 'F'];
 export const FORMAT_LABEL = { 1: '一球定胜', 3: '三局两胜', 5: '五局三胜' };
@@ -173,7 +173,8 @@ const loserOf = m => (!m || !m.result || m.result.a === m.result.b) ? null
   : (m.result.a > m.result.b ? m.b : m.a);
 
 export function championTeamId(s) {
-  const f = matchOf(s, 'S21');
+  /* 决赛 = stage 为 F 的那一场（不写死编号，改赛程规模时不用跟着改） */
+  const f = s.matches.find(m => m.stage === 'F') || null;
   if (!f || !f.result) return null;
   return loserOf(f) === f.a ? f.b : f.a;
 }

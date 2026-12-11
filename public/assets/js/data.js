@@ -1,5 +1,5 @@
 /* ============================================================
- * data.js — 22 支参赛球队、赛制模板、盘口定义
+ * data.js — 20 支参赛球队、赛制模板、盘口定义
  * ============================================================ */
 
 /* 球队单位：一个 tab 内包含 编号 / 人名 / 国家 / 国旗 */
@@ -16,10 +16,8 @@ const TEAMS = [
   { code: '10', name: 'Terence', country: '巴西',     flag: 'br' },
   { code: '11', name: 'Jin Ling', country: '加拿大',  flag: 'ca' },
   { code: '12', name: 'Rick',    country: '摩洛哥',   flag: 'ma' },
-  { code: '13', name: 'Yanni',   country: '瑞士',     flag: 'ch' },
   { code: '14', name: 'Nick',    country: '美国',     flag: 'us' },
   { code: '15', name: 'Yu',      country: '荷兰',     flag: 'nl' },
-  { code: '16', name: 'Rai',     country: '英格兰',   flag: 'gb-eng' },
   { code: '17', name: 'Bright',  country: '西班牙',   flag: 'es' },
   { code: '18', name: 'Carrie',  country: '挪威',     flag: 'no' },
   { code: '19', name: 'Lexi',    country: '瑞典',     flag: 'se' },
@@ -29,29 +27,29 @@ const TEAMS = [
 ].map(t => ({ ...t, id: 'T' + t.code }));
 
 /* 赛段定义：
- * R1    淘汰赛首轮  S1–S11  三局两胜   11 场 → 11 人晋级
- * PLAY  抢位赛      S12–S14 一球定胜    3 场 → 3 人淘汰，剩 8 人
- * QF    八强赛      S15–S18 五局三胜    4 场
- * SF    半决赛      S19–S20 五局三胜    2 场
- * F     决赛        S21     五局三胜    1 场
+ * R1    淘汰赛首轮  S1–S10  三局两胜   10 场 → 10 人晋级
+ * PLAY  抢位赛      S11–S12 一球定胜    2 场 → 2 人淘汰，剩 8 人
+ * QF    八强赛      S13–S16 五局三胜    4 场
+ * SF    半决赛      S17–S18 五局三胜    2 场
+ * F     决赛        S19     五局三胜    1 场
  */
 const STAGES = {
-  R1:   { key: 'R1',   label: '淘汰赛 · 首轮', short: '首轮', tag: 'S1–S11',   format: 3, desc: '三局两胜 · 败者淘汰' },
-  PLAY: { key: 'PLAY', label: '抢位赛',        short: '抢位', tag: 'S12–S14',  format: 1, desc: '一球定胜负 · 6 席 3 场' },
-  QF:   { key: 'QF',   label: '八强赛',        short: '八强', tag: 'S15–S18',  format: 5, desc: '五局三胜 · 败者淘汰' },
-  SF:   { key: 'SF',   label: '半决赛',        short: '四强', tag: 'S19–S20',  format: 5, desc: '五局三胜 · 败者淘汰' },
-  F:    { key: 'F',    label: '决赛',          short: '决赛', tag: 'S21',      format: 5, desc: '五局三胜 · 无三四名决赛' }
+  R1:   { key: 'R1',   label: '淘汰赛 · 首轮', short: '首轮', tag: 'S1–S10',   format: 3, desc: '三局两胜 · 败者淘汰' },
+  PLAY: { key: 'PLAY', label: '抢位赛',        short: '抢位', tag: 'S11–S12',  format: 1, desc: '一球定胜负 · 4 席 2 场' },
+  QF:   { key: 'QF',   label: '八强赛',        short: '八强', tag: 'S13–S16',  format: 5, desc: '五局三胜 · 败者淘汰' },
+  SF:   { key: 'SF',   label: '半决赛',        short: '四强', tag: 'S17–S18',  format: 5, desc: '五局三胜 · 败者淘汰' },
+  F:    { key: 'F',    label: '决赛',          short: '决赛', tag: 'S19',      format: 5, desc: '五局三胜 · 无三四名决赛' }
 };
 
 const STAGE_ORDER = ['R1', 'PLAY', 'QF', 'SF', 'F'];
 
 const MATCH_TEMPLATES = (() => {
   const list = [];
-  for (let i = 1; i <= 11; i++) list.push({ id: 'S' + i, stage: 'R1', format: 3 });
-  for (let i = 12; i <= 14; i++) list.push({ id: 'S' + i, stage: 'PLAY', format: 1 });
-  for (let i = 15; i <= 18; i++) list.push({ id: 'S' + i, stage: 'QF', format: 5 });
-  for (let i = 19; i <= 20; i++) list.push({ id: 'S' + i, stage: 'SF', format: 5 });
-  list.push({ id: 'S21', stage: 'F', format: 5 });
+  for (let i = 1; i <= 10; i++) list.push({ id: 'S' + i, stage: 'R1', format: 3 });
+  for (let i = 11; i <= 12; i++) list.push({ id: 'S' + i, stage: 'PLAY', format: 1 });
+  for (let i = 13; i <= 16; i++) list.push({ id: 'S' + i, stage: 'QF', format: 5 });
+  for (let i = 17; i <= 18; i++) list.push({ id: 'S' + i, stage: 'SF', format: 5 });
+  list.push({ id: 'S19', stage: 'F', format: 5 });
   return list;
 })();
 

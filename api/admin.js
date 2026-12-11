@@ -380,7 +380,7 @@ export default guard(async (req, res) => {
       return done('设置已保存', { silent: true });
     }
 
-    /* 只清「阵容」：21 场的对阵、赛果、当场注单全部清掉
+    /* 只清「阵容」：全部场次的对阵、赛果、当场注单清掉
        —— 战力、积分调整、冠军盘、账号、设置都不动，方便重新导入对阵 */
     case 'clear-sides': {
       await db.from('bets').delete().neq('id', '');
@@ -393,7 +393,7 @@ export default guard(async (req, res) => {
         }, 'id', m.id);
       }
       await upd('settings', { active_match: 'S1' }, 'id', 1);
-      return done('已清空 21 场对阵与赛果，当场注单作废；战力与账号保留');
+      return done(`已清空 ${snap.matches.length} 场对阵与赛果，当场注单作废；战力与账号保留`);
     }
 
     case 'reset-all': {

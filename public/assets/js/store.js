@@ -121,7 +121,7 @@ const Store = (function () {
     : (m.result.a > m.result.b ? m.b : m.a);
 
   function championTeamId() {
-    const f = match('S21');
+    const f = state.matches.find(m => m.stage === 'F') || null;
     if (!f || !f.result) return null;
     return loserOf(f) === f.a ? f.b : f.a;
   }
@@ -333,7 +333,7 @@ const Store = (function () {
   }
 
   /* ---------- 轮询 ---------- */
-  /* 标签页在后台时不发请求：22 个人里通常有一半时间页面是挂着的，
+  /* 标签页在后台时不发请求：二十个人里通常有一半时间页面是挂着的，
      这一条能直接砍掉 40% 以上的函数调用量（Vercel 免费额度只有 100 万/月）。
      切回前台立刻补一次，所以不会出现「看到的是旧数据」 */
   async function poll() {
