@@ -907,6 +907,19 @@ button.fx-id:hover{color:var(--gold);text-decoration-color:var(--gold);}
 .inp::placeholder{color:var(--ink-3);}
 .inp:focus{border-color:rgba(246,201,86,.5);}
 
+/* 原生下拉在 Windows 上是白底黑字，放到深色页里根本看不清：
+   必须关掉 UA 外观，自己画一个箭头，选项列表也要单独上色 */
+select.inp{
+  appearance:none;-webkit-appearance:none;-moz-appearance:none;
+  padding-right:30px;cursor:pointer;line-height:1.2;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path fill='%237d9287' d='M0 0h10L5 6z'/></svg>");
+  background-repeat:no-repeat;
+  background-position:right 11px center;
+}
+select.inp:hover{border-color:rgba(246,201,86,.35);}
+select.inp:focus{border-color:rgba(246,201,86,.5);}
+select.inp option,select.inp optgroup{background:#0a120e;color:var(--ink);}
+
 /* ============================ 弹层 ============================ */
 .modal-backdrop{
   position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px;
@@ -1552,7 +1565,7 @@ body[data-mode="board"] .board{align-items:start;}
 }
 
 /* 管理员导航多了「演练赛」，1025–1180 这一档顶栏会挤到换行，干脆整体换到第二行 */
-@media (max-width:1180px){
+@media (max-width:1260px){
   .topbar{flex-wrap:wrap;height:auto;padding:12px 18px;gap:12px;}
   .nav{order:3;width:100%;overflow-x:auto;}
 }

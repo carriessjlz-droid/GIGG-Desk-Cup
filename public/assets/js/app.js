@@ -692,11 +692,11 @@ const App = (function () {
     const baseSpread = teams.some(t => Math.round((t.baseRating == null ? 1500 : t.baseRating)) !== 1500);
     const leadNote = practiceCount
       ? `初始战力来自 ${practiceCount} 场演练赛`
-      : (baseSpread ? '初始战力含手动调整' : '初始战力均为 1500');
+      : (baseSpread ? '初始战力含手动调整' : '');
 
     return `<div class="page">
       <div class="page-head">
-        <div><h1>战力榜</h1><p>${leadNote} · 仅以场上赛果与局分作为数据源</p></div>
+        <div><h1>战力榜</h1>${leadNote ? `<p>${leadNote}</p>` : ''}</div>
         <div class="page-acts">
           ${IS_ADMIN ? '<button class="btn ghost" data-act="goto" data-view="practice">演练赛</button>' : ''}
           <button class="btn ghost" data-act="goto" data-view="board">回到盘口</button>
@@ -794,6 +794,9 @@ const App = (function () {
 
     const fa = ui.prA || (roster[0] && roster[0].id);
     const fb = ui.prB || (roster[1] && roster[1].id) || (roster[0] && roster[0].id);
+    /* 下拉框的默认选中项也要写回 ui，否则「没动过下拉就点记录」会被当成没选人 */
+    if (!ui.prA && fa) ui.prA = fa;
+    if (!ui.prB && fb) ui.prB = fb;
     const opts = sel => roster.map(t =>
       `<option value="${t.id}"${sel === t.id ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
 
@@ -1247,23 +1250,32 @@ const App = (function () {
     });
   }
 
-  /* 提交前先在本地校验：服务器还会再验一次，这里只是省一次往返 */
+  /* 提交前先在本地校验：服务器还会再验一次，这里只是省一次往返。
+     值以 DOM 为准——下拉框没动过时 ui 里还是 null，只信 ui 会误判「没选人」 */
   function submitPractice() {
-    const a = ui.prA, b = ui.prB;
+    const pick = k => {
+      const el = document.querySelector(`[data-pr="${k}"]`);
+      return el ? el.value : (ui['pr' + k.toUpperCase()] == null ? '' : ui['pr' + k.toUpperCase()]);
+    };
+    const a = pick('a'), b = pick('b');
+    const rawX = pick('x'), rawY = pick('y');
+    const note = pick('note');
     if (!a || !b) return UI.toast('请选择两位选手', 'error');
     if (a === b) return UI.toast('两位选手不能相同', 'error');
+
     const need = ui.prFmt === 1 ? 1 : ui.prFmt === 5 ? 3 : 2;
-    const x = Number(ui.prX), y = Number(ui.prY);
-    if (!Number.isFinite(x) || !Number.isFinite(y) || ui.prX === '' || ui.prY === '') {
+    const x = Number(rawX), y = Number(rawY);
+    if (rawX === '' || rawY === '' || !Number.isFinite(x) || !Number.isFinite(y)) {
       return UI.toast('请填写比分', 'error');
     }
     const hi = Math.max(x, y), lo = Math.min(x, y);
     if (hi !== need || lo >= need) {
       return UI.toast(`${FORMAT_LABEL[ui.prFmt]} 的终局比分必须是 ${need}:0 ~ ${need}:${need - 1}`, 'error');
     }
-    return Store.addPractice(a, b, ui.prFmt, x, y, (ui.prNote || '').trim()).then(r => {
+    return Store.addPractice(a, b, ui.prFmt, x, y, (note || '').trim()).then(r => {
       UI.toast(r.msg, r.ok ? 'ok' : 'error');
       if (r.ok) {
+        ui.prA = a; ui.prB = b;
         ui.prX = ''; ui.prY = ''; ui.prNote = '';
         render();
       }
