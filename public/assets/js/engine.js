@@ -131,8 +131,8 @@ const Engine = (function () {
 
   /* ---------- 战力更新 ---------- */
   const FORMAT_K = { 1: 0.75, 3: 1, 5: 1.25 };
-  /* 局分差系数：正式赛 1.2，演练赛 0.12（与服务端一致） */
-  const MARGIN_COEF = 1.2;
+  /* 局分差系数：正式赛 0.6，演练赛 0.12（与服务端一致） */
+  const MARGIN_COEF = 0.6;
   const PRACTICE_COEF = 0.12;
 
   /**

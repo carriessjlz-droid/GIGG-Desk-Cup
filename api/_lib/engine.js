@@ -151,8 +151,9 @@ export const payoutRatio = list => list.reduce((s, x) => s + 1 / x.odds, 0);
 /* ---------- 战力 ---------- */
 const FORMAT_K = { 1: 0.75, 3: 1, 5: 1.25 };
 
-/* 局分差系数：正式赛用 1.2（横扫与苦战拉开差距），演练赛用 0.12（保守，避免练习赛把初始战力顶太高） */
-export const MARGIN_COEF = 1.2;
+/* 局分差系数：正式赛用 0.6（横扫比苦战略重，但不至于一场球盖过整个演练赛的差距），
+   演练赛用 0.12（更保守，避免练习赛把初始战力顶太高） */
+export const MARGIN_COEF = 0.6;
 export const PRACTICE_COEF = 0.12;
 
 export function ratingUpdate(ratingA, ratingB, format, a, b, k, coef) {
